@@ -4330,27 +4330,27 @@
             }
         ],
         "prediction_details": {
-            "prediction": "Valid",
-            "is_correct": true,
+            "prediction": "Lower_Error",
+            "is_correct": false,
             "reason_code": {
                 "hip_upper_violated": false,
                 "knee_upper_violated": false,
-                "hip_lower_violated": false,
-                "knee_lower_violated": false,
-                "rule_path": "VALID_SPACE_CONFIRMED"
+                "hip_lower_violated": true,
+                "knee_lower_violated": true,
+                "rule_path": "LOWER_BOUNDS_VIOLATED"
             }
         },
         "decision_score": {
-            "hip_upper_margin": NaN,
-            "knee_upper_margin": NaN,
-            "hip_lower_margin": NaN,
-            "knee_lower_margin": NaN
+            "hip_upper_margin": 33.8,
+            "knee_upper_margin": 23.66,
+            "hip_lower_margin": 16.49,
+            "knee_lower_margin": 18.71
         },
         "decision_analysis": {
-            "nearest_class": "Valid",
-            "distance_to_valid": 69.81,
-            "distance_to_lower": NaN,
-            "distance_to_upper": NaN,
+            "nearest_class": "Lower_Error",
+            "distance_to_valid": 27.65,
+            "distance_to_lower": 22.24,
+            "distance_to_upper": 56.06,
             "is_boundary_ambiguous": false
         }
     },
@@ -8685,28 +8685,28 @@
             }
         ],
         "prediction_details": {
-            "prediction": "Valid",
-            "is_correct": true,
+            "prediction": "Lower_Error",
+            "is_correct": false,
             "reason_code": {
                 "hip_upper_violated": false,
                 "knee_upper_violated": false,
-                "hip_lower_violated": false,
-                "knee_lower_violated": false,
-                "rule_path": "VALID_SPACE_CONFIRMED"
+                "hip_lower_violated": true,
+                "knee_lower_violated": true,
+                "rule_path": "LOWER_BOUNDS_VIOLATED"
             }
         },
         "decision_score": {
-            "hip_upper_margin": NaN,
-            "knee_upper_margin": NaN,
-            "hip_lower_margin": NaN,
-            "knee_lower_margin": NaN
+            "hip_upper_margin": 33.57,
+            "knee_upper_margin": 11.7,
+            "hip_lower_margin": 16.26,
+            "knee_lower_margin": 6.76
         },
         "decision_analysis": {
-            "nearest_class": "Valid",
-            "distance_to_valid": 60.08,
-            "distance_to_lower": NaN,
-            "distance_to_upper": NaN,
-            "is_boundary_ambiguous": false
+            "nearest_class": "Lower_Error",
+            "distance_to_valid": 20.03,
+            "distance_to_lower": 15.29,
+            "distance_to_upper": 51.28,
+            "is_boundary_ambiguous": true
         }
     },
     {
@@ -13040,27 +13040,27 @@
             }
         ],
         "prediction_details": {
-            "prediction": "Valid",
-            "is_correct": true,
+            "prediction": "Lower_Error",
+            "is_correct": false,
             "reason_code": {
                 "hip_upper_violated": false,
                 "knee_upper_violated": false,
-                "hip_lower_violated": false,
-                "knee_lower_violated": false,
-                "rule_path": "VALID_SPACE_CONFIRMED"
+                "hip_lower_violated": true,
+                "knee_lower_violated": true,
+                "rule_path": "LOWER_BOUNDS_VIOLATED"
             }
         },
         "decision_score": {
-            "hip_upper_margin": NaN,
-            "knee_upper_margin": NaN,
-            "hip_lower_margin": NaN,
-            "knee_lower_margin": NaN
+            "hip_upper_margin": 34.58,
+            "knee_upper_margin": 15.5,
+            "hip_lower_margin": 17.27,
+            "knee_lower_margin": 10.56
         },
         "decision_analysis": {
-            "nearest_class": "Valid",
-            "distance_to_valid": 63.67,
-            "distance_to_lower": NaN,
-            "distance_to_upper": NaN,
+            "nearest_class": "Lower_Error",
+            "distance_to_valid": 22.81,
+            "distance_to_lower": 17.72,
+            "distance_to_upper": 53.43,
             "is_boundary_ambiguous": false
         }
     },
@@ -17395,27 +17395,27 @@
             }
         ],
         "prediction_details": {
-            "prediction": "Valid",
-            "is_correct": true,
+            "prediction": "Lower_Error",
+            "is_correct": false,
             "reason_code": {
                 "hip_upper_violated": false,
                 "knee_upper_violated": false,
-                "hip_lower_violated": false,
-                "knee_lower_violated": false,
-                "rule_path": "VALID_SPACE_CONFIRMED"
+                "hip_lower_violated": true,
+                "knee_lower_violated": true,
+                "rule_path": "LOWER_BOUNDS_VIOLATED"
             }
         },
         "decision_score": {
-            "hip_upper_margin": NaN,
-            "knee_upper_margin": NaN,
-            "hip_lower_margin": NaN,
-            "knee_lower_margin": NaN
+            "hip_upper_margin": 64.77,
+            "knee_upper_margin": 55.32,
+            "hip_lower_margin": 47.46,
+            "knee_lower_margin": 50.37
         },
         "decision_analysis": {
-            "nearest_class": "Valid",
-            "distance_to_valid": 113.63,
-            "distance_to_lower": NaN,
-            "distance_to_upper": NaN,
+            "nearest_class": "Lower_Error",
+            "distance_to_valid": 71.91,
+            "distance_to_lower": 66.51,
+            "distance_to_upper": 99.2,
             "is_boundary_ambiguous": false
         }
     },
@@ -21750,27 +21750,27 @@
             }
         ],
         "prediction_details": {
-            "prediction": "Valid",
-            "is_correct": true,
+            "prediction": "Lower_Error",
+            "is_correct": false,
             "reason_code": {
                 "hip_upper_violated": false,
                 "knee_upper_violated": false,
-                "hip_lower_violated": false,
-                "knee_lower_violated": false,
-                "rule_path": "VALID_SPACE_CONFIRMED"
+                "hip_lower_violated": true,
+                "knee_lower_violated": true,
+                "rule_path": "LOWER_BOUNDS_VIOLATED"
             }
         },
         "decision_score": {
-            "hip_upper_margin": NaN,
-            "knee_upper_margin": NaN,
-            "hip_lower_margin": NaN,
-            "knee_lower_margin": NaN
+            "hip_upper_margin": 39.89,
+            "knee_upper_margin": 30.98,
+            "hip_lower_margin": 22.58,
+            "knee_lower_margin": 26.04
         },
         "decision_analysis": {
-            "nearest_class": "Valid",
-            "distance_to_valid": 79.29,
-            "distance_to_lower": NaN,
-            "distance_to_upper": NaN,
+            "nearest_class": "Lower_Error",
+            "distance_to_valid": 37.17,
+            "distance_to_lower": 31.76,
+            "distance_to_upper": 64.99,
             "is_boundary_ambiguous": false
         }
     },
@@ -26105,27 +26105,27 @@
             }
         ],
         "prediction_details": {
-            "prediction": "Valid",
-            "is_correct": true,
+            "prediction": "Lower_Error",
+            "is_correct": false,
             "reason_code": {
                 "hip_upper_violated": false,
                 "knee_upper_violated": false,
-                "hip_lower_violated": false,
-                "knee_lower_violated": false,
-                "rule_path": "VALID_SPACE_CONFIRMED"
+                "hip_lower_violated": true,
+                "knee_lower_violated": true,
+                "rule_path": "LOWER_BOUNDS_VIOLATED"
             }
         },
         "decision_score": {
-            "hip_upper_margin": NaN,
-            "knee_upper_margin": NaN,
-            "hip_lower_margin": NaN,
-            "knee_lower_margin": NaN
+            "hip_upper_margin": 52.77,
+            "knee_upper_margin": 42.12,
+            "hip_lower_margin": 35.47,
+            "knee_lower_margin": 37.18
         },
         "decision_analysis": {
-            "nearest_class": "Valid",
-            "distance_to_valid": 95.86,
-            "distance_to_lower": NaN,
-            "distance_to_upper": NaN,
+            "nearest_class": "Lower_Error",
+            "distance_to_valid": 54.08,
+            "distance_to_lower": 48.68,
+            "distance_to_upper": 81.83,
             "is_boundary_ambiguous": false
         }
     },
@@ -30460,28 +30460,28 @@
             }
         ],
         "prediction_details": {
-            "prediction": "Valid",
-            "is_correct": true,
+            "prediction": "Upper_Error",
+            "is_correct": false,
             "reason_code": {
-                "hip_upper_violated": false,
-                "knee_upper_violated": false,
+                "hip_upper_violated": true,
+                "knee_upper_violated": true,
                 "hip_lower_violated": false,
                 "knee_lower_violated": false,
-                "rule_path": "VALID_SPACE_CONFIRMED"
+                "rule_path": "UPPER_BOUNDS_CONFIRMED"
             }
         },
         "decision_score": {
-            "hip_upper_margin": NaN,
-            "knee_upper_margin": NaN,
-            "hip_lower_margin": NaN,
-            "knee_lower_margin": NaN
+            "hip_upper_margin": -0.32,
+            "knee_upper_margin": -16.45,
+            "hip_lower_margin": -17.63,
+            "knee_lower_margin": -21.39
         },
         "decision_analysis": {
-            "nearest_class": "Valid",
-            "distance_to_valid": 18.59,
-            "distance_to_lower": NaN,
-            "distance_to_upper": NaN,
-            "is_boundary_ambiguous": false
+            "nearest_class": "Upper_Error",
+            "distance_to_valid": 25.01,
+            "distance_to_lower": 30.42,
+            "distance_to_upper": 20.47,
+            "is_boundary_ambiguous": true
         }
     },
     {
@@ -34815,28 +34815,28 @@
             }
         ],
         "prediction_details": {
-            "prediction": "Valid",
-            "is_correct": true,
+            "prediction": "Upper_Error",
+            "is_correct": false,
             "reason_code": {
-                "hip_upper_violated": false,
-                "knee_upper_violated": false,
+                "hip_upper_violated": true,
+                "knee_upper_violated": true,
                 "hip_lower_violated": false,
                 "knee_lower_violated": false,
-                "rule_path": "VALID_SPACE_CONFIRMED"
+                "rule_path": "UPPER_BOUNDS_CONFIRMED"
             }
         },
         "decision_score": {
-            "hip_upper_margin": NaN,
-            "knee_upper_margin": NaN,
-            "hip_lower_margin": NaN,
-            "knee_lower_margin": NaN
+            "hip_upper_margin": -0.48,
+            "knee_upper_margin": -16.45,
+            "hip_lower_margin": -17.79,
+            "knee_lower_margin": -21.39
         },
         "decision_analysis": {
-            "nearest_class": "Valid",
-            "distance_to_valid": 18.54,
-            "distance_to_lower": NaN,
-            "distance_to_upper": NaN,
-            "is_boundary_ambiguous": false
+            "nearest_class": "Upper_Error",
+            "distance_to_valid": 25.11,
+            "distance_to_lower": 30.53,
+            "distance_to_upper": 20.35,
+            "is_boundary_ambiguous": true
         }
     },
     {
@@ -39170,27 +39170,27 @@
             }
         ],
         "prediction_details": {
-            "prediction": "Valid",
-            "is_correct": true,
+            "prediction": "Upper_Error",
+            "is_correct": false,
             "reason_code": {
-                "hip_upper_violated": false,
-                "knee_upper_violated": false,
+                "hip_upper_violated": true,
+                "knee_upper_violated": true,
                 "hip_lower_violated": false,
                 "knee_lower_violated": false,
-                "rule_path": "VALID_SPACE_CONFIRMED"
+                "rule_path": "UPPER_BOUNDS_CONFIRMED"
             }
         },
         "decision_score": {
-            "hip_upper_margin": NaN,
-            "knee_upper_margin": NaN,
-            "hip_lower_margin": NaN,
-            "knee_lower_margin": NaN
+            "hip_upper_margin": -2.82,
+            "knee_upper_margin": -17.26,
+            "hip_lower_margin": -20.13,
+            "knee_lower_margin": -22.2
         },
         "decision_analysis": {
-            "nearest_class": "Valid",
-            "distance_to_valid": 17.33,
-            "distance_to_lower": NaN,
-            "distance_to_upper": NaN,
+            "nearest_class": "Upper_Error",
+            "distance_to_valid": 27.26,
+            "distance_to_lower": 32.67,
+            "distance_to_upper": 19.27,
             "is_boundary_ambiguous": false
         }
     },
@@ -43525,27 +43525,27 @@
             }
         ],
         "prediction_details": {
-            "prediction": "Valid",
-            "is_correct": false,
+            "prediction": "Lower_Error",
+            "is_correct": true,
             "reason_code": {
                 "hip_upper_violated": false,
                 "knee_upper_violated": false,
-                "hip_lower_violated": false,
-                "knee_lower_violated": false,
-                "rule_path": "VALID_SPACE_CONFIRMED"
+                "hip_lower_violated": true,
+                "knee_lower_violated": true,
+                "rule_path": "LOWER_BOUNDS_VIOLATED"
             }
         },
         "decision_score": {
-            "hip_upper_margin": NaN,
-            "knee_upper_margin": NaN,
-            "hip_lower_margin": NaN,
-            "knee_lower_margin": NaN
+            "hip_upper_margin": 103.91,
+            "knee_upper_margin": 109.7,
+            "hip_lower_margin": 86.6,
+            "knee_lower_margin": 104.76
         },
         "decision_analysis": {
-            "nearest_class": "Valid",
-            "distance_to_valid": 180.61,
-            "distance_to_lower": NaN,
-            "distance_to_upper": NaN,
+            "nearest_class": "Lower_Error",
+            "distance_to_valid": 138.63,
+            "distance_to_lower": 133.21,
+            "distance_to_upper": 164.16,
             "is_boundary_ambiguous": false
         }
     },
@@ -47880,27 +47880,27 @@
             }
         ],
         "prediction_details": {
-            "prediction": "Valid",
-            "is_correct": false,
+            "prediction": "Lower_Error",
+            "is_correct": true,
             "reason_code": {
                 "hip_upper_violated": false,
                 "knee_upper_violated": false,
-                "hip_lower_violated": false,
-                "knee_lower_violated": false,
-                "rule_path": "VALID_SPACE_CONFIRMED"
+                "hip_lower_violated": true,
+                "knee_lower_violated": true,
+                "rule_path": "LOWER_BOUNDS_VIOLATED"
             }
         },
         "decision_score": {
-            "hip_upper_margin": NaN,
-            "knee_upper_margin": NaN,
-            "hip_lower_margin": NaN,
-            "knee_lower_margin": NaN
+            "hip_upper_margin": 105.03,
+            "knee_upper_margin": 110.48,
+            "hip_lower_margin": 87.72,
+            "knee_lower_margin": 105.53
         },
         "decision_analysis": {
-            "nearest_class": "Valid",
-            "distance_to_valid": 181.9,
-            "distance_to_lower": NaN,
-            "distance_to_upper": NaN,
+            "nearest_class": "Lower_Error",
+            "distance_to_valid": 139.94,
+            "distance_to_lower": 134.52,
+            "distance_to_upper": 165.51,
             "is_boundary_ambiguous": false
         }
     },
@@ -52235,27 +52235,27 @@
             }
         ],
         "prediction_details": {
-            "prediction": "Valid",
-            "is_correct": false,
+            "prediction": "Lower_Error",
+            "is_correct": true,
             "reason_code": {
                 "hip_upper_violated": false,
                 "knee_upper_violated": false,
-                "hip_lower_violated": false,
-                "knee_lower_violated": false,
-                "rule_path": "VALID_SPACE_CONFIRMED"
+                "hip_lower_violated": true,
+                "knee_lower_violated": true,
+                "rule_path": "LOWER_BOUNDS_VIOLATED"
             }
         },
         "decision_score": {
-            "hip_upper_margin": NaN,
-            "knee_upper_margin": NaN,
-            "hip_lower_margin": NaN,
-            "knee_lower_margin": NaN
+            "hip_upper_margin": 97.12,
+            "knee_upper_margin": 101.21,
+            "hip_lower_margin": 79.81,
+            "knee_lower_margin": 96.26
         },
         "decision_analysis": {
-            "nearest_class": "Valid",
-            "distance_to_valid": 169.74,
-            "distance_to_lower": NaN,
-            "distance_to_upper": NaN,
+            "nearest_class": "Lower_Error",
+            "distance_to_valid": 127.76,
+            "distance_to_lower": 122.34,
+            "distance_to_upper": 153.4,
             "is_boundary_ambiguous": false
         }
     },
@@ -56590,27 +56590,27 @@
             }
         ],
         "prediction_details": {
-            "prediction": "Valid",
-            "is_correct": false,
+            "prediction": "Lower_Error",
+            "is_correct": true,
             "reason_code": {
                 "hip_upper_violated": false,
                 "knee_upper_violated": false,
-                "hip_lower_violated": false,
-                "knee_lower_violated": false,
-                "rule_path": "VALID_SPACE_CONFIRMED"
+                "hip_lower_violated": true,
+                "knee_lower_violated": true,
+                "rule_path": "LOWER_BOUNDS_VIOLATED"
             }
         },
         "decision_score": {
-            "hip_upper_margin": NaN,
-            "knee_upper_margin": NaN,
-            "hip_lower_margin": NaN,
-            "knee_lower_margin": NaN
+            "hip_upper_margin": 36.07,
+            "knee_upper_margin": 36.62,
+            "hip_lower_margin": 18.77,
+            "knee_lower_margin": 31.67
         },
         "decision_analysis": {
-            "nearest_class": "Valid",
-            "distance_to_valid": 82.03,
-            "distance_to_lower": NaN,
-            "distance_to_upper": NaN,
+            "nearest_class": "Lower_Error",
+            "distance_to_valid": 39.5,
+            "distance_to_lower": 34.14,
+            "distance_to_upper": 65.02,
             "is_boundary_ambiguous": false
         }
     },
@@ -60945,27 +60945,27 @@
             }
         ],
         "prediction_details": {
-            "prediction": "Valid",
-            "is_correct": false,
+            "prediction": "Lower_Error",
+            "is_correct": true,
             "reason_code": {
                 "hip_upper_violated": false,
                 "knee_upper_violated": false,
-                "hip_lower_violated": false,
-                "knee_lower_violated": false,
-                "rule_path": "VALID_SPACE_CONFIRMED"
+                "hip_lower_violated": true,
+                "knee_lower_violated": true,
+                "rule_path": "LOWER_BOUNDS_VIOLATED"
             }
         },
         "decision_score": {
-            "hip_upper_margin": NaN,
-            "knee_upper_margin": NaN,
-            "hip_lower_margin": NaN,
-            "knee_lower_margin": NaN
+            "hip_upper_margin": 31.32,
+            "knee_upper_margin": 36.85,
+            "hip_lower_margin": 14.01,
+            "knee_lower_margin": 31.91
         },
         "decision_analysis": {
-            "nearest_class": "Valid",
-            "distance_to_valid": 79.98,
-            "distance_to_lower": NaN,
-            "distance_to_upper": NaN,
+            "nearest_class": "Lower_Error",
+            "distance_to_valid": 37.47,
+            "distance_to_lower": 32.25,
+            "distance_to_upper": 61.46,
             "is_boundary_ambiguous": false
         }
     },
@@ -65300,27 +65300,27 @@
             }
         ],
         "prediction_details": {
-            "prediction": "Valid",
-            "is_correct": false,
+            "prediction": "Lower_Error",
+            "is_correct": true,
             "reason_code": {
                 "hip_upper_violated": false,
                 "knee_upper_violated": false,
-                "hip_lower_violated": false,
-                "knee_lower_violated": false,
-                "rule_path": "VALID_SPACE_CONFIRMED"
+                "hip_lower_violated": true,
+                "knee_lower_violated": true,
+                "rule_path": "LOWER_BOUNDS_VIOLATED"
             }
         },
         "decision_score": {
-            "hip_upper_margin": NaN,
-            "knee_upper_margin": NaN,
-            "hip_lower_margin": NaN,
-            "knee_lower_margin": NaN
+            "hip_upper_margin": 32.85,
+            "knee_upper_margin": 37.61,
+            "hip_lower_margin": 15.55,
+            "knee_lower_margin": 32.67
         },
         "decision_analysis": {
-            "nearest_class": "Valid",
-            "distance_to_valid": 81.36,
-            "distance_to_lower": NaN,
-            "distance_to_upper": NaN,
+            "nearest_class": "Lower_Error",
+            "distance_to_valid": 38.82,
+            "distance_to_lower": 33.55,
+            "distance_to_upper": 63.12,
             "is_boundary_ambiguous": false
         }
     },
@@ -69655,27 +69655,27 @@
             }
         ],
         "prediction_details": {
-            "prediction": "Valid",
-            "is_correct": false,
+            "prediction": "Lower_Error",
+            "is_correct": true,
             "reason_code": {
                 "hip_upper_violated": false,
                 "knee_upper_violated": false,
-                "hip_lower_violated": false,
-                "knee_lower_violated": false,
-                "rule_path": "VALID_SPACE_CONFIRMED"
+                "hip_lower_violated": true,
+                "knee_lower_violated": true,
+                "rule_path": "LOWER_BOUNDS_VIOLATED"
             }
         },
         "decision_score": {
-            "hip_upper_margin": NaN,
-            "knee_upper_margin": NaN,
-            "hip_lower_margin": NaN,
-            "knee_lower_margin": NaN
+            "hip_upper_margin": 26.76,
+            "knee_upper_margin": 17.9,
+            "hip_lower_margin": 9.46,
+            "knee_lower_margin": 12.96
         },
         "decision_analysis": {
-            "nearest_class": "Valid",
-            "distance_to_valid": 61.18,
-            "distance_to_lower": NaN,
-            "distance_to_upper": NaN,
+            "nearest_class": "Lower_Error",
+            "distance_to_valid": 18.75,
+            "distance_to_lower": 13.34,
+            "distance_to_upper": 47.17,
             "is_boundary_ambiguous": false
         }
     },
@@ -74010,27 +74010,27 @@
             }
         ],
         "prediction_details": {
-            "prediction": "Valid",
-            "is_correct": false,
+            "prediction": "Lower_Error",
+            "is_correct": true,
             "reason_code": {
                 "hip_upper_violated": false,
                 "knee_upper_violated": false,
-                "hip_lower_violated": false,
-                "knee_lower_violated": false,
-                "rule_path": "VALID_SPACE_CONFIRMED"
+                "hip_lower_violated": true,
+                "knee_lower_violated": true,
+                "rule_path": "LOWER_BOUNDS_VIOLATED"
             }
         },
         "decision_score": {
-            "hip_upper_margin": NaN,
-            "knee_upper_margin": NaN,
-            "hip_lower_margin": NaN,
-            "knee_lower_margin": NaN
+            "hip_upper_margin": 28.97,
+            "knee_upper_margin": 18.24,
+            "hip_lower_margin": 11.67,
+            "knee_lower_margin": 13.3
         },
         "decision_analysis": {
-            "nearest_class": "Valid",
-            "distance_to_valid": 62.64,
-            "distance_to_lower": NaN,
-            "distance_to_upper": NaN,
+            "nearest_class": "Lower_Error",
+            "distance_to_valid": 20.4,
+            "distance_to_lower": 14.98,
+            "distance_to_upper": 49.31,
             "is_boundary_ambiguous": false
         }
     },
@@ -78365,27 +78365,27 @@
             }
         ],
         "prediction_details": {
-            "prediction": "Valid",
-            "is_correct": false,
+            "prediction": "Lower_Error",
+            "is_correct": true,
             "reason_code": {
                 "hip_upper_violated": false,
                 "knee_upper_violated": false,
-                "hip_lower_violated": false,
-                "knee_lower_violated": false,
-                "rule_path": "VALID_SPACE_CONFIRMED"
+                "hip_lower_violated": true,
+                "knee_lower_violated": true,
+                "rule_path": "LOWER_BOUNDS_VIOLATED"
             }
         },
         "decision_score": {
-            "hip_upper_margin": NaN,
-            "knee_upper_margin": NaN,
-            "hip_lower_margin": NaN,
-            "knee_lower_margin": NaN
+            "hip_upper_margin": 27.6,
+            "knee_upper_margin": 18.49,
+            "hip_lower_margin": 10.3,
+            "knee_lower_margin": 13.55
         },
         "decision_analysis": {
-            "nearest_class": "Valid",
-            "distance_to_valid": 62.13,
-            "distance_to_lower": NaN,
-            "distance_to_upper": NaN,
+            "nearest_class": "Lower_Error",
+            "distance_to_valid": 19.73,
+            "distance_to_lower": 14.31,
+            "distance_to_upper": 48.19,
             "is_boundary_ambiguous": false
         }
     },
@@ -82720,27 +82720,27 @@
             }
         ],
         "prediction_details": {
-            "prediction": "Valid",
-            "is_correct": false,
+            "prediction": "Lower_Error",
+            "is_correct": true,
             "reason_code": {
                 "hip_upper_violated": false,
                 "knee_upper_violated": false,
-                "hip_lower_violated": false,
-                "knee_lower_violated": false,
-                "rule_path": "VALID_SPACE_CONFIRMED"
+                "hip_lower_violated": true,
+                "knee_lower_violated": true,
+                "rule_path": "LOWER_BOUNDS_VIOLATED"
             }
         },
         "decision_score": {
-            "hip_upper_margin": NaN,
-            "knee_upper_margin": NaN,
-            "hip_lower_margin": NaN,
-            "knee_lower_margin": NaN
+            "hip_upper_margin": 44.38,
+            "knee_upper_margin": 60.01,
+            "hip_lower_margin": 27.07,
+            "knee_lower_margin": 55.06
         },
         "decision_analysis": {
-            "nearest_class": "Valid",
-            "distance_to_valid": 106.54,
-            "distance_to_lower": NaN,
-            "distance_to_upper": NaN,
+            "nearest_class": "Lower_Error",
+            "distance_to_valid": 64.0,
+            "distance_to_lower": 58.72,
+            "distance_to_upper": 86.87,
             "is_boundary_ambiguous": false
         }
     },
@@ -87075,27 +87075,27 @@
             }
         ],
         "prediction_details": {
-            "prediction": "Valid",
-            "is_correct": false,
+            "prediction": "Lower_Error",
+            "is_correct": true,
             "reason_code": {
                 "hip_upper_violated": false,
                 "knee_upper_violated": false,
-                "hip_lower_violated": false,
-                "knee_lower_violated": false,
-                "rule_path": "VALID_SPACE_CONFIRMED"
+                "hip_lower_violated": true,
+                "knee_lower_violated": true,
+                "rule_path": "LOWER_BOUNDS_VIOLATED"
             }
         },
         "decision_score": {
-            "hip_upper_margin": NaN,
-            "knee_upper_margin": NaN,
-            "hip_lower_margin": NaN,
-            "knee_lower_margin": NaN
+            "hip_upper_margin": 35.03,
+            "knee_upper_margin": 53.72,
+            "hip_lower_margin": 17.73,
+            "knee_lower_margin": 48.78
         },
         "decision_analysis": {
-            "nearest_class": "Valid",
-            "distance_to_valid": 96.8,
-            "distance_to_lower": NaN,
-            "distance_to_upper": NaN,
+            "nearest_class": "Lower_Error",
+            "distance_to_valid": 54.47,
+            "distance_to_lower": 49.35,
+            "distance_to_upper": 75.91,
             "is_boundary_ambiguous": false
         }
     },
@@ -91430,27 +91430,27 @@
             }
         ],
         "prediction_details": {
-            "prediction": "Valid",
-            "is_correct": false,
+            "prediction": "Lower_Error",
+            "is_correct": true,
             "reason_code": {
                 "hip_upper_violated": false,
                 "knee_upper_violated": false,
-                "hip_lower_violated": false,
-                "knee_lower_violated": false,
-                "rule_path": "VALID_SPACE_CONFIRMED"
+                "hip_lower_violated": true,
+                "knee_lower_violated": true,
+                "rule_path": "LOWER_BOUNDS_VIOLATED"
             }
         },
         "decision_score": {
-            "hip_upper_margin": NaN,
-            "knee_upper_margin": NaN,
-            "hip_lower_margin": NaN,
-            "knee_lower_margin": NaN
+            "hip_upper_margin": 42.22,
+            "knee_upper_margin": 61.0,
+            "hip_lower_margin": 24.92,
+            "knee_lower_margin": 56.06
         },
         "decision_analysis": {
-            "nearest_class": "Valid",
-            "distance_to_valid": 106.45,
-            "distance_to_lower": NaN,
-            "distance_to_upper": NaN,
+            "nearest_class": "Lower_Error",
+            "distance_to_valid": 63.97,
+            "distance_to_lower": 58.73,
+            "distance_to_upper": 86.13,
             "is_boundary_ambiguous": false
         }
     },
@@ -95785,27 +95785,27 @@
             }
         ],
         "prediction_details": {
-            "prediction": "Valid",
-            "is_correct": false,
+            "prediction": "Lower_Error",
+            "is_correct": true,
             "reason_code": {
                 "hip_upper_violated": false,
                 "knee_upper_violated": false,
-                "hip_lower_violated": false,
-                "knee_lower_violated": false,
-                "rule_path": "VALID_SPACE_CONFIRMED"
+                "hip_lower_violated": true,
+                "knee_lower_violated": true,
+                "rule_path": "LOWER_BOUNDS_VIOLATED"
             }
         },
         "decision_score": {
-            "hip_upper_margin": NaN,
-            "knee_upper_margin": NaN,
-            "hip_lower_margin": NaN,
-            "knee_lower_margin": NaN
+            "hip_upper_margin": 63.87,
+            "knee_upper_margin": 34.77,
+            "hip_lower_margin": 46.56,
+            "knee_lower_margin": 29.83
         },
         "decision_analysis": {
-            "nearest_class": "Valid",
-            "distance_to_valid": 97.57,
-            "distance_to_lower": NaN,
-            "distance_to_upper": NaN,
+            "nearest_class": "Lower_Error",
+            "distance_to_valid": 57.87,
+            "distance_to_lower": 52.73,
+            "distance_to_upper": 87.92,
             "is_boundary_ambiguous": false
         }
     },
@@ -100140,28 +100140,28 @@
             }
         ],
         "prediction_details": {
-            "prediction": "Valid",
-            "is_correct": false,
+            "prediction": "Lower_Error",
+            "is_correct": true,
             "reason_code": {
                 "hip_upper_violated": false,
                 "knee_upper_violated": false,
-                "hip_lower_violated": false,
-                "knee_lower_violated": false,
-                "rule_path": "VALID_SPACE_CONFIRMED"
+                "hip_lower_violated": true,
+                "knee_lower_violated": true,
+                "rule_path": "LOWER_BOUNDS_VIOLATED"
             }
         },
         "decision_score": {
-            "hip_upper_margin": NaN,
-            "knee_upper_margin": NaN,
-            "hip_lower_margin": NaN,
-            "knee_lower_margin": NaN
+            "hip_upper_margin": 48.71,
+            "knee_upper_margin": 9.83,
+            "hip_lower_margin": 31.41,
+            "knee_lower_margin": 4.88
         },
         "decision_analysis": {
-            "nearest_class": "Valid",
-            "distance_to_valid": 69.53,
-            "distance_to_lower": NaN,
-            "distance_to_upper": NaN,
-            "is_boundary_ambiguous": false
+            "nearest_class": "Lower_Error",
+            "distance_to_valid": 33.84,
+            "distance_to_lower": 29.84,
+            "distance_to_upper": 65.55,
+            "is_boundary_ambiguous": true
         }
     },
     {
@@ -104495,28 +104495,28 @@
             }
         ],
         "prediction_details": {
-            "prediction": "Valid",
-            "is_correct": false,
+            "prediction": "Lower_Error",
+            "is_correct": true,
             "reason_code": {
                 "hip_upper_violated": false,
                 "knee_upper_violated": false,
-                "hip_lower_violated": false,
-                "knee_lower_violated": false,
-                "rule_path": "VALID_SPACE_CONFIRMED"
+                "hip_lower_violated": true,
+                "knee_lower_violated": true,
+                "rule_path": "LOWER_BOUNDS_VIOLATED"
             }
         },
         "decision_score": {
-            "hip_upper_margin": NaN,
-            "knee_upper_margin": NaN,
-            "hip_lower_margin": NaN,
-            "knee_lower_margin": NaN
+            "hip_upper_margin": 46.05,
+            "knee_upper_margin": 11.72,
+            "hip_lower_margin": 28.75,
+            "knee_lower_margin": 6.78
         },
         "decision_analysis": {
-            "nearest_class": "Valid",
-            "distance_to_valid": 68.76,
-            "distance_to_lower": NaN,
-            "distance_to_upper": NaN,
-            "is_boundary_ambiguous": false
+            "nearest_class": "Lower_Error",
+            "distance_to_valid": 31.72,
+            "distance_to_lower": 27.45,
+            "distance_to_upper": 63.35,
+            "is_boundary_ambiguous": true
         }
     },
     {
@@ -108850,27 +108850,27 @@
             }
         ],
         "prediction_details": {
-            "prediction": "Valid",
-            "is_correct": false,
+            "prediction": "Lower_Error",
+            "is_correct": true,
             "reason_code": {
                 "hip_upper_violated": false,
                 "knee_upper_violated": false,
-                "hip_lower_violated": false,
-                "knee_lower_violated": false,
-                "rule_path": "VALID_SPACE_CONFIRMED"
+                "hip_lower_violated": true,
+                "knee_lower_violated": true,
+                "rule_path": "LOWER_BOUNDS_VIOLATED"
             }
         },
         "decision_score": {
-            "hip_upper_margin": NaN,
-            "knee_upper_margin": NaN,
-            "hip_lower_margin": NaN,
-            "knee_lower_margin": NaN
+            "hip_upper_margin": 85.38,
+            "knee_upper_margin": 81.15,
+            "hip_lower_margin": 68.07,
+            "knee_lower_margin": 76.21
         },
         "decision_analysis": {
-            "nearest_class": "Valid",
-            "distance_to_valid": 146.67,
-            "distance_to_lower": NaN,
-            "distance_to_upper": NaN,
+            "nearest_class": "Lower_Error",
+            "distance_to_valid": 104.89,
+            "distance_to_lower": 99.48,
+            "distance_to_upper": 131.34,
             "is_boundary_ambiguous": false
         }
     },
@@ -113205,27 +113205,27 @@
             }
         ],
         "prediction_details": {
-            "prediction": "Valid",
-            "is_correct": false,
+            "prediction": "Lower_Error",
+            "is_correct": true,
             "reason_code": {
                 "hip_upper_violated": false,
                 "knee_upper_violated": false,
-                "hip_lower_violated": false,
-                "knee_lower_violated": false,
-                "rule_path": "VALID_SPACE_CONFIRMED"
+                "hip_lower_violated": true,
+                "knee_lower_violated": true,
+                "rule_path": "LOWER_BOUNDS_VIOLATED"
             }
         },
         "decision_score": {
-            "hip_upper_margin": NaN,
-            "knee_upper_margin": NaN,
-            "hip_lower_margin": NaN,
-            "knee_lower_margin": NaN
+            "hip_upper_margin": 88.89,
+            "knee_upper_margin": 86.47,
+            "hip_lower_margin": 71.59,
+            "knee_lower_margin": 81.53
         },
         "decision_analysis": {
-            "nearest_class": "Valid",
-            "distance_to_valid": 153.03,
-            "distance_to_lower": NaN,
-            "distance_to_upper": NaN,
+            "nearest_class": "Lower_Error",
+            "distance_to_valid": 111.2,
+            "distance_to_lower": 105.79,
+            "distance_to_upper": 137.46,
             "is_boundary_ambiguous": false
         }
     },
@@ -117560,27 +117560,27 @@
             }
         ],
         "prediction_details": {
-            "prediction": "Valid",
-            "is_correct": false,
+            "prediction": "Lower_Error",
+            "is_correct": true,
             "reason_code": {
                 "hip_upper_violated": false,
                 "knee_upper_violated": false,
-                "hip_lower_violated": false,
-                "knee_lower_violated": false,
-                "rule_path": "VALID_SPACE_CONFIRMED"
+                "hip_lower_violated": true,
+                "knee_lower_violated": true,
+                "rule_path": "LOWER_BOUNDS_VIOLATED"
             }
         },
         "decision_score": {
-            "hip_upper_margin": NaN,
-            "knee_upper_margin": NaN,
-            "hip_lower_margin": NaN,
-            "knee_lower_margin": NaN
+            "hip_upper_margin": 87.49,
+            "knee_upper_margin": 75.96,
+            "hip_lower_margin": 70.19,
+            "knee_lower_margin": 71.02
         },
         "decision_analysis": {
-            "nearest_class": "Valid",
-            "distance_to_valid": 143.97,
-            "distance_to_lower": NaN,
-            "distance_to_upper": NaN,
+            "nearest_class": "Lower_Error",
+            "distance_to_valid": 102.54,
+            "distance_to_lower": 97.15,
+            "distance_to_upper": 129.76,
             "is_boundary_ambiguous": false
         }
     },
@@ -121915,27 +121915,27 @@
             }
         ],
         "prediction_details": {
-            "prediction": "Valid",
-            "is_correct": false,
+            "prediction": "Lower_Error",
+            "is_correct": true,
             "reason_code": {
                 "hip_upper_violated": false,
                 "knee_upper_violated": false,
-                "hip_lower_violated": false,
-                "knee_lower_violated": false,
-                "rule_path": "VALID_SPACE_CONFIRMED"
+                "hip_lower_violated": true,
+                "knee_lower_violated": true,
+                "rule_path": "LOWER_BOUNDS_VIOLATED"
             }
         },
         "decision_score": {
-            "hip_upper_margin": NaN,
-            "knee_upper_margin": NaN,
-            "hip_lower_margin": NaN,
-            "knee_lower_margin": NaN
+            "hip_upper_margin": 84.53,
+            "knee_upper_margin": 112.61,
+            "hip_lower_margin": 67.22,
+            "knee_lower_margin": 107.67
         },
         "decision_analysis": {
-            "nearest_class": "Valid",
-            "distance_to_valid": 172.12,
-            "distance_to_lower": NaN,
-            "distance_to_upper": NaN,
+            "nearest_class": "Lower_Error",
+            "distance_to_valid": 129.62,
+            "distance_to_lower": 124.24,
+            "distance_to_upper": 152.82,
             "is_boundary_ambiguous": false
         }
     },
@@ -126270,27 +126270,27 @@
             }
         ],
         "prediction_details": {
-            "prediction": "Valid",
-            "is_correct": false,
+            "prediction": "Lower_Error",
+            "is_correct": true,
             "reason_code": {
                 "hip_upper_violated": false,
                 "knee_upper_violated": false,
-                "hip_lower_violated": false,
-                "knee_lower_violated": false,
-                "rule_path": "VALID_SPACE_CONFIRMED"
+                "hip_lower_violated": true,
+                "knee_lower_violated": true,
+                "rule_path": "LOWER_BOUNDS_VIOLATED"
             }
         },
         "decision_score": {
-            "hip_upper_margin": NaN,
-            "knee_upper_margin": NaN,
-            "hip_lower_margin": NaN,
-            "knee_lower_margin": NaN
+            "hip_upper_margin": 77.55,
+            "knee_upper_margin": 115.81,
+            "hip_lower_margin": 60.25,
+            "knee_lower_margin": 110.87
         },
         "decision_analysis": {
-            "nearest_class": "Valid",
-            "distance_to_valid": 171.4,
-            "distance_to_lower": NaN,
-            "distance_to_upper": NaN,
+            "nearest_class": "Lower_Error",
+            "distance_to_valid": 128.85,
+            "distance_to_lower": 123.52,
+            "distance_to_upper": 150.85,
             "is_boundary_ambiguous": false
         }
     },
@@ -130625,27 +130625,27 @@
             }
         ],
         "prediction_details": {
-            "prediction": "Valid",
-            "is_correct": false,
+            "prediction": "Lower_Error",
+            "is_correct": true,
             "reason_code": {
                 "hip_upper_violated": false,
                 "knee_upper_violated": false,
-                "hip_lower_violated": false,
-                "knee_lower_violated": false,
-                "rule_path": "VALID_SPACE_CONFIRMED"
+                "hip_lower_violated": true,
+                "knee_lower_violated": true,
+                "rule_path": "LOWER_BOUNDS_VIOLATED"
             }
         },
         "decision_score": {
-            "hip_upper_margin": NaN,
-            "knee_upper_margin": NaN,
-            "hip_lower_margin": NaN,
-            "knee_lower_margin": NaN
+            "hip_upper_margin": 67.35,
+            "knee_upper_margin": 112.79,
+            "hip_lower_margin": 50.04,
+            "knee_lower_margin": 107.85
         },
         "decision_analysis": {
-            "nearest_class": "Valid",
-            "distance_to_valid": 164.02,
-            "distance_to_lower": NaN,
-            "distance_to_upper": NaN,
+            "nearest_class": "Lower_Error",
+            "distance_to_valid": 121.52,
+            "distance_to_lower": 116.27,
+            "distance_to_upper": 142.3,
             "is_boundary_ambiguous": false
         }
     },
@@ -134980,27 +134980,27 @@
             }
         ],
         "prediction_details": {
-            "prediction": "Valid",
-            "is_correct": false,
+            "prediction": "Lower_Error",
+            "is_correct": true,
             "reason_code": {
                 "hip_upper_violated": false,
                 "knee_upper_violated": false,
-                "hip_lower_violated": false,
-                "knee_lower_violated": false,
-                "rule_path": "VALID_SPACE_CONFIRMED"
+                "hip_lower_violated": true,
+                "knee_lower_violated": true,
+                "rule_path": "LOWER_BOUNDS_VIOLATED"
             }
         },
         "decision_score": {
-            "hip_upper_margin": NaN,
-            "knee_upper_margin": NaN,
-            "hip_lower_margin": NaN,
-            "knee_lower_margin": NaN
+            "hip_upper_margin": 49.48,
+            "knee_upper_margin": 24.82,
+            "hip_lower_margin": 32.17,
+            "knee_lower_margin": 19.88
         },
         "decision_analysis": {
-            "nearest_class": "Valid",
-            "distance_to_valid": 80.43,
-            "distance_to_lower": NaN,
-            "distance_to_upper": NaN,
+            "nearest_class": "Lower_Error",
+            "distance_to_valid": 40.38,
+            "distance_to_lower": 35.27,
+            "distance_to_upper": 70.71,
             "is_boundary_ambiguous": false
         }
     },
@@ -139335,27 +139335,27 @@
             }
         ],
         "prediction_details": {
-            "prediction": "Valid",
-            "is_correct": false,
+            "prediction": "Lower_Error",
+            "is_correct": true,
             "reason_code": {
                 "hip_upper_violated": false,
                 "knee_upper_violated": false,
-                "hip_lower_violated": false,
-                "knee_lower_violated": false,
-                "rule_path": "VALID_SPACE_CONFIRMED"
+                "hip_lower_violated": true,
+                "knee_lower_violated": true,
+                "rule_path": "LOWER_BOUNDS_VIOLATED"
             }
         },
         "decision_score": {
-            "hip_upper_margin": NaN,
-            "knee_upper_margin": NaN,
-            "hip_lower_margin": NaN,
-            "knee_lower_margin": NaN
+            "hip_upper_margin": 37.05,
+            "knee_upper_margin": 26.66,
+            "hip_lower_margin": 19.75,
+            "knee_lower_margin": 21.72
         },
         "decision_analysis": {
-            "nearest_class": "Valid",
-            "distance_to_valid": 74.13,
-            "distance_to_lower": NaN,
-            "distance_to_upper": NaN,
+            "nearest_class": "Lower_Error",
+            "distance_to_valid": 32.06,
+            "distance_to_lower": 26.65,
+            "distance_to_upper": 60.36,
             "is_boundary_ambiguous": false
         }
     },
@@ -143690,27 +143690,27 @@
             }
         ],
         "prediction_details": {
-            "prediction": "Valid",
-            "is_correct": false,
+            "prediction": "Lower_Error",
+            "is_correct": true,
             "reason_code": {
                 "hip_upper_violated": false,
                 "knee_upper_violated": false,
-                "hip_lower_violated": false,
-                "knee_lower_violated": false,
-                "rule_path": "VALID_SPACE_CONFIRMED"
+                "hip_lower_violated": true,
+                "knee_lower_violated": true,
+                "rule_path": "LOWER_BOUNDS_VIOLATED"
             }
         },
         "decision_score": {
-            "hip_upper_margin": NaN,
-            "knee_upper_margin": NaN,
-            "hip_lower_margin": NaN,
-            "knee_lower_margin": NaN
+            "hip_upper_margin": 39.9,
+            "knee_upper_margin": 24.14,
+            "hip_lower_margin": 22.59,
+            "knee_lower_margin": 19.2
         },
         "decision_analysis": {
-            "nearest_class": "Valid",
-            "distance_to_valid": 73.76,
-            "distance_to_lower": NaN,
-            "distance_to_upper": NaN,
+            "nearest_class": "Lower_Error",
+            "distance_to_valid": 32.32,
+            "distance_to_lower": 26.99,
+            "distance_to_upper": 61.71,
             "is_boundary_ambiguous": false
         }
     },
@@ -148045,27 +148045,27 @@
             }
         ],
         "prediction_details": {
-            "prediction": "Valid",
+            "prediction": "Lower_Error",
             "is_correct": false,
             "reason_code": {
                 "hip_upper_violated": false,
                 "knee_upper_violated": false,
-                "hip_lower_violated": false,
-                "knee_lower_violated": false,
-                "rule_path": "VALID_SPACE_CONFIRMED"
+                "hip_lower_violated": true,
+                "knee_lower_violated": true,
+                "rule_path": "LOWER_BOUNDS_VIOLATED"
             }
         },
         "decision_score": {
-            "hip_upper_margin": NaN,
-            "knee_upper_margin": NaN,
-            "hip_lower_margin": NaN,
-            "knee_lower_margin": NaN
+            "hip_upper_margin": 97.08,
+            "knee_upper_margin": 92.79,
+            "hip_lower_margin": 79.77,
+            "knee_lower_margin": 87.85
         },
         "decision_analysis": {
-            "nearest_class": "Valid",
-            "distance_to_valid": 163.06,
-            "distance_to_lower": NaN,
-            "distance_to_upper": NaN,
+            "nearest_class": "Lower_Error",
+            "distance_to_valid": 121.37,
+            "distance_to_lower": 115.96,
+            "distance_to_upper": 147.79,
             "is_boundary_ambiguous": false
         }
     },
@@ -152400,27 +152400,27 @@
             }
         ],
         "prediction_details": {
-            "prediction": "Valid",
+            "prediction": "Lower_Error",
             "is_correct": false,
             "reason_code": {
                 "hip_upper_violated": false,
                 "knee_upper_violated": false,
-                "hip_lower_violated": false,
-                "knee_lower_violated": false,
-                "rule_path": "VALID_SPACE_CONFIRMED"
+                "hip_lower_violated": true,
+                "knee_lower_violated": true,
+                "rule_path": "LOWER_BOUNDS_VIOLATED"
             }
         },
         "decision_score": {
-            "hip_upper_margin": NaN,
-            "knee_upper_margin": NaN,
-            "hip_lower_margin": NaN,
-            "knee_lower_margin": NaN
+            "hip_upper_margin": 98.3,
+            "knee_upper_margin": 101.35,
+            "hip_lower_margin": 80.99,
+            "knee_lower_margin": 96.41
         },
         "decision_analysis": {
-            "nearest_class": "Valid",
-            "distance_to_valid": 170.56,
-            "distance_to_lower": NaN,
-            "distance_to_upper": NaN,
+            "nearest_class": "Lower_Error",
+            "distance_to_valid": 128.62,
+            "distance_to_lower": 123.21,
+            "distance_to_upper": 154.37,
             "is_boundary_ambiguous": false
         }
     },
@@ -156755,27 +156755,27 @@
             }
         ],
         "prediction_details": {
-            "prediction": "Valid",
+            "prediction": "Lower_Error",
             "is_correct": false,
             "reason_code": {
                 "hip_upper_violated": false,
                 "knee_upper_violated": false,
-                "hip_lower_violated": false,
-                "knee_lower_violated": false,
-                "rule_path": "VALID_SPACE_CONFIRMED"
+                "hip_lower_violated": true,
+                "knee_lower_violated": true,
+                "rule_path": "LOWER_BOUNDS_VIOLATED"
             }
         },
         "decision_score": {
-            "hip_upper_margin": NaN,
-            "knee_upper_margin": NaN,
-            "hip_lower_margin": NaN,
-            "knee_lower_margin": NaN
+            "hip_upper_margin": 71.25,
+            "knee_upper_margin": 108.98,
+            "hip_lower_margin": 53.95,
+            "knee_lower_margin": 104.04
         },
         "decision_analysis": {
-            "nearest_class": "Valid",
-            "distance_to_valid": 162.4,
-            "distance_to_lower": NaN,
-            "distance_to_upper": NaN,
+            "nearest_class": "Lower_Error",
+            "distance_to_valid": 119.85,
+            "distance_to_lower": 114.54,
+            "distance_to_upper": 141.59,
             "is_boundary_ambiguous": false
         }
     },
@@ -161110,28 +161110,28 @@
             }
         ],
         "prediction_details": {
-            "prediction": "Valid",
+            "prediction": "Lower_Error",
             "is_correct": false,
             "reason_code": {
                 "hip_upper_violated": false,
                 "knee_upper_violated": false,
                 "hip_lower_violated": false,
-                "knee_lower_violated": false,
-                "rule_path": "VALID_SPACE_CONFIRMED"
+                "knee_lower_violated": true,
+                "rule_path": "LOWER_BOUNDS_VIOLATED"
             }
         },
         "decision_score": {
-            "hip_upper_margin": NaN,
-            "knee_upper_margin": NaN,
-            "hip_lower_margin": NaN,
-            "knee_lower_margin": NaN
+            "hip_upper_margin": 0.14,
+            "knee_upper_margin": 6.01,
+            "hip_lower_margin": -17.16,
+            "knee_lower_margin": 1.06
         },
         "decision_analysis": {
             "nearest_class": "Valid",
-            "distance_to_valid": 40.78,
-            "distance_to_lower": NaN,
-            "distance_to_upper": NaN,
-            "is_boundary_ambiguous": false
+            "distance_to_valid": 15.78,
+            "distance_to_lower": 18.89,
+            "distance_to_upper": 18.06,
+            "is_boundary_ambiguous": true
         }
     },
     {
@@ -165468,7 +165468,7 @@
             "prediction": "Valid",
             "is_correct": false,
             "reason_code": {
-                "hip_upper_violated": false,
+                "hip_upper_violated": true,
                 "knee_upper_violated": false,
                 "hip_lower_violated": false,
                 "knee_lower_violated": false,
@@ -165476,16 +165476,16 @@
             }
         },
         "decision_score": {
-            "hip_upper_margin": NaN,
-            "knee_upper_margin": NaN,
-            "hip_lower_margin": NaN,
-            "knee_lower_margin": NaN
+            "hip_upper_margin": -8.99,
+            "knee_upper_margin": 1.69,
+            "hip_lower_margin": -26.3,
+            "knee_lower_margin": -3.25
         },
         "decision_analysis": {
-            "nearest_class": "Valid",
-            "distance_to_valid": 36.39,
-            "distance_to_lower": NaN,
-            "distance_to_upper": NaN,
+            "nearest_class": "Upper_Error",
+            "distance_to_valid": 24.62,
+            "distance_to_lower": 28.51,
+            "distance_to_upper": 8.01,
             "is_boundary_ambiguous": false
         }
     },
@@ -169820,27 +169820,27 @@
             }
         ],
         "prediction_details": {
-            "prediction": "Valid",
+            "prediction": "Lower_Error",
             "is_correct": false,
             "reason_code": {
-                "hip_upper_violated": false,
+                "hip_upper_violated": true,
                 "knee_upper_violated": false,
                 "hip_lower_violated": false,
-                "knee_lower_violated": false,
-                "rule_path": "VALID_SPACE_CONFIRMED"
+                "knee_lower_violated": true,
+                "rule_path": "LOWER_BOUNDS_VIOLATED"
             }
         },
         "decision_score": {
-            "hip_upper_margin": NaN,
-            "knee_upper_margin": NaN,
-            "hip_lower_margin": NaN,
-            "knee_lower_margin": NaN
+            "hip_upper_margin": -9.87,
+            "knee_upper_margin": 13.37,
+            "hip_lower_margin": -27.18,
+            "knee_lower_margin": 8.43
         },
         "decision_analysis": {
-            "nearest_class": "Valid",
-            "distance_to_valid": 48.09,
-            "distance_to_lower": NaN,
-            "distance_to_upper": NaN,
+            "nearest_class": "Upper_Error",
+            "distance_to_valid": 27.57,
+            "distance_to_lower": 29.56,
+            "distance_to_upper": 17.19,
             "is_boundary_ambiguous": false
         }
     },
@@ -174175,27 +174175,27 @@
             }
         ],
         "prediction_details": {
-            "prediction": "Valid",
+            "prediction": "Lower_Error",
             "is_correct": false,
             "reason_code": {
                 "hip_upper_violated": false,
                 "knee_upper_violated": false,
-                "hip_lower_violated": false,
-                "knee_lower_violated": false,
-                "rule_path": "VALID_SPACE_CONFIRMED"
+                "hip_lower_violated": true,
+                "knee_lower_violated": true,
+                "rule_path": "LOWER_BOUNDS_VIOLATED"
             }
         },
         "decision_score": {
-            "hip_upper_margin": NaN,
-            "knee_upper_margin": NaN,
-            "hip_lower_margin": NaN,
-            "knee_lower_margin": NaN
+            "hip_upper_margin": 75.56,
+            "knee_upper_margin": 101.58,
+            "hip_lower_margin": 58.25,
+            "knee_lower_margin": 96.64
         },
         "decision_analysis": {
-            "nearest_class": "Valid",
-            "distance_to_valid": 158.05,
-            "distance_to_lower": NaN,
-            "distance_to_upper": NaN,
+            "nearest_class": "Lower_Error",
+            "distance_to_valid": 115.52,
+            "distance_to_lower": 110.15,
+            "distance_to_upper": 138.61,
             "is_boundary_ambiguous": false
         }
     },
@@ -178530,27 +178530,27 @@
             }
         ],
         "prediction_details": {
-            "prediction": "Valid",
+            "prediction": "Lower_Error",
             "is_correct": false,
             "reason_code": {
                 "hip_upper_violated": false,
                 "knee_upper_violated": false,
-                "hip_lower_violated": false,
-                "knee_lower_violated": false,
-                "rule_path": "VALID_SPACE_CONFIRMED"
+                "hip_lower_violated": true,
+                "knee_lower_violated": true,
+                "rule_path": "LOWER_BOUNDS_VIOLATED"
             }
         },
         "decision_score": {
-            "hip_upper_margin": NaN,
-            "knee_upper_margin": NaN,
-            "hip_lower_margin": NaN,
-            "knee_lower_margin": NaN
+            "hip_upper_margin": 70.92,
+            "knee_upper_margin": 98.33,
+            "hip_lower_margin": 53.61,
+            "knee_lower_margin": 93.39
         },
         "decision_analysis": {
-            "nearest_class": "Valid",
-            "distance_to_valid": 152.9,
-            "distance_to_lower": NaN,
-            "distance_to_upper": NaN,
+            "nearest_class": "Lower_Error",
+            "distance_to_valid": 110.36,
+            "distance_to_lower": 105.01,
+            "distance_to_upper": 133.12,
             "is_boundary_ambiguous": false
         }
     },
@@ -182885,27 +182885,27 @@
             }
         ],
         "prediction_details": {
-            "prediction": "Valid",
+            "prediction": "Lower_Error",
             "is_correct": false,
             "reason_code": {
                 "hip_upper_violated": false,
                 "knee_upper_violated": false,
-                "hip_lower_violated": false,
-                "knee_lower_violated": false,
-                "rule_path": "VALID_SPACE_CONFIRMED"
+                "hip_lower_violated": true,
+                "knee_lower_violated": true,
+                "rule_path": "LOWER_BOUNDS_VIOLATED"
             }
         },
         "decision_score": {
-            "hip_upper_margin": NaN,
-            "knee_upper_margin": NaN,
-            "hip_lower_margin": NaN,
-            "knee_lower_margin": NaN
+            "hip_upper_margin": 50.62,
+            "knee_upper_margin": 99.36,
+            "hip_lower_margin": 33.31,
+            "knee_lower_margin": 94.42
         },
         "decision_analysis": {
-            "nearest_class": "Valid",
-            "distance_to_valid": 144.88,
-            "distance_to_lower": NaN,
-            "distance_to_upper": NaN,
+            "nearest_class": "Lower_Error",
+            "distance_to_valid": 102.68,
+            "distance_to_lower": 97.58,
+            "distance_to_upper": 121.78,
             "is_boundary_ambiguous": false
         }
     },
@@ -187240,27 +187240,27 @@
             }
         ],
         "prediction_details": {
-            "prediction": "Valid",
+            "prediction": "Lower_Error",
             "is_correct": false,
             "reason_code": {
-                "hip_upper_violated": false,
+                "hip_upper_violated": true,
                 "knee_upper_violated": false,
                 "hip_lower_violated": false,
-                "knee_lower_violated": false,
-                "rule_path": "VALID_SPACE_CONFIRMED"
+                "knee_lower_violated": true,
+                "rule_path": "LOWER_BOUNDS_VIOLATED"
             }
         },
         "decision_score": {
-            "hip_upper_margin": NaN,
-            "knee_upper_margin": NaN,
-            "hip_lower_margin": NaN,
-            "knee_lower_margin": NaN
+            "hip_upper_margin": -20.95,
+            "knee_upper_margin": 22.82,
+            "hip_lower_margin": -38.26,
+            "knee_lower_margin": 17.88
         },
         "decision_analysis": {
-            "nearest_class": "Valid",
-            "distance_to_valid": 59.5,
-            "distance_to_lower": NaN,
-            "distance_to_upper": NaN,
+            "nearest_class": "Upper_Error",
+            "distance_to_valid": 41.67,
+            "distance_to_lower": 42.96,
+            "distance_to_upper": 26.21,
             "is_boundary_ambiguous": false
         }
     },
@@ -191595,27 +191595,27 @@
             }
         ],
         "prediction_details": {
-            "prediction": "Valid",
+            "prediction": "Lower_Error",
             "is_correct": false,
             "reason_code": {
-                "hip_upper_violated": false,
+                "hip_upper_violated": true,
                 "knee_upper_violated": false,
                 "hip_lower_violated": false,
-                "knee_lower_violated": false,
-                "rule_path": "VALID_SPACE_CONFIRMED"
+                "knee_lower_violated": true,
+                "rule_path": "LOWER_BOUNDS_VIOLATED"
             }
         },
         "decision_score": {
-            "hip_upper_margin": NaN,
-            "knee_upper_margin": NaN,
-            "hip_lower_margin": NaN,
-            "knee_lower_margin": NaN
+            "hip_upper_margin": -23.33,
+            "knee_upper_margin": 36.3,
+            "hip_lower_margin": -40.63,
+            "knee_lower_margin": 31.36
         },
         "decision_analysis": {
-            "nearest_class": "Valid",
-            "distance_to_valid": 73.13,
-            "distance_to_lower": NaN,
-            "distance_to_upper": NaN,
+            "nearest_class": "Upper_Error",
+            "distance_to_valid": 51.34,
+            "distance_to_lower": 51.46,
+            "distance_to_upper": 39.89,
             "is_boundary_ambiguous": false
         }
     },
@@ -195950,27 +195950,27 @@
             }
         ],
         "prediction_details": {
-            "prediction": "Valid",
+            "prediction": "Lower_Error",
             "is_correct": false,
             "reason_code": {
-                "hip_upper_violated": false,
+                "hip_upper_violated": true,
                 "knee_upper_violated": false,
                 "hip_lower_violated": false,
-                "knee_lower_violated": false,
-                "rule_path": "VALID_SPACE_CONFIRMED"
+                "knee_lower_violated": true,
+                "rule_path": "LOWER_BOUNDS_VIOLATED"
             }
         },
         "decision_score": {
-            "hip_upper_margin": NaN,
-            "knee_upper_margin": NaN,
-            "hip_lower_margin": NaN,
-            "knee_lower_margin": NaN
+            "hip_upper_margin": -27.99,
+            "knee_upper_margin": 15.33,
+            "hip_lower_margin": -45.3,
+            "knee_lower_margin": 10.39
         },
         "decision_analysis": {
-            "nearest_class": "Valid",
-            "distance_to_valid": 54.89,
-            "distance_to_lower": NaN,
-            "distance_to_upper": NaN,
+            "nearest_class": "Upper_Error",
+            "distance_to_valid": 45.35,
+            "distance_to_lower": 47.72,
+            "distance_to_upper": 21.98,
             "is_boundary_ambiguous": false
         }
     }
