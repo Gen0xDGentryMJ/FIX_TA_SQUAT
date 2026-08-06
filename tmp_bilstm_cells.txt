@@ -1,0 +1,577 @@
+CELL 36 TYPE code
+import os
+import time
+import pickle
+import random
+import numpy as np
+import pandas as pd
+import tensorflow as tf
+import matplotlib.pyplot as plt
+
+from tensorflow.keras.layers import (
+    Input,
+    Conv1D,
+    BatchNormalization,
+    MaxPooling1D,
+    Dense,
+    Dropout,
+    Bidirectional,
+    LSTM
+)
+from tensorflow.keras.models import Model, load_model
+from tensorflow.keras.callbacks import EarlyStopping, ReduceLROnPlateau, ModelCheckpoint
+from sklearn.metrics import (
+    accuracy_score,
+    balanced_accuracy_score,
+    classification_report,
+    confusion_matrix,
+    mean_absolute_error
+)
+
+# ============================================================
+# INTERFACE MANIFES & KONFIGURASI TERPUSAT (PARAMETRIK)
+# ============================================================
+# "public" (Pipeline 3) / "private" (Pipeline 4)
+
+EXPERIMENT_ID = "CNN_BiLSTM"            # Identitas rumpun eksperimen
+MODEL_NAME = "CNN + BiLSTM"
+
+MODEL_DIR = f"cnn_bilstm_{PIPELINE_TAG}"
+MODEL_FILE = "cnn_bilstm.keras"
+OUTPUT_EVAL_FILE = f"eval_{PIPELINE_TAG}_bilstm_exp{EXPERIMENT_ID}_seed{SEED}.pkl"
+
+HISTORY_FILE = (
+    f"history_{PIPELINE_TAG}_bilstm_exp{EXPERIMENT_ID}_seed{SEED}.pkl"
+)
+
+# Sinkronisasi Seed Secara Absolut
+os.environ["PYTHONHASHSEED"] = str(SEED)
+random.seed(SEED)
+np.random.seed(SEED)
+tf.keras.utils.set_random_seed(SEED)
+
+print("="*60)
+print(f"🏗️  METADATA ENGINE DEEP LEARNING: {MODEL_NAME} ({PIPELINE_TAG.upper()})")
+print("="*60)
+
+# ============================================================
+# DATA PREPARATION (DIRECT VARIABLE MAPPING - NO REDUNDANT PREDICT)
+# ============================================================
+# Menggunakan array fitur hasil ekstraksi cnn_feature pkl yang sudah berada di memori
+X_train_input = X_train_feature
+X_val_input   = X_val_feature
+X_test_input  = X_test_feature
+
+SEQUENCE_LENGTH = X_train_input.shape[1]  # 130
+FEATURE_DIM     = X_train_input.shape[2]  # 128
+NUM_CLASSES = 3
+print(f"📊 Train Feature Shape : {X_train_input.shape}")
+print(f"📊 Val Feature Shape   : {X_val_input.shape}")
+print(f"📊 Test Feature Shape  : {X_test_input.shape}")
+
+# ============================================================
+# MEMBANGUN TOPOLOGI TEMPORAL CNN + BiLSTM (FIXED DIMENSIONS)
+# ============================================================
+inputs = Input(shape=(SEQUENCE_LENGTH, FEATURE_DIM), name="input_layer")
+
+# Temporal Convolution (Berjalan langsung di atas sumbu waktu, Tanpa TimeDistributed)
+x = Conv1D(filters=32, kernel_size=3, padding="same", activation="relu")(inputs)
+x = BatchNormalization()(x)
+x = MaxPooling1D(pool_size=2)(x)
+
+x = Conv1D(filters=64, kernel_size=3, padding="same", activation="relu")(x)
+x = BatchNormalization()(x)
+x = MaxPooling1D(pool_size=2)(x)
+
+# Sumbu temporal dipertahankan (Tidak dihancurkan GAP1D) agar dapat dikonsumsi BiLSTM
+x = Bidirectional(LSTM(128, return_sequences=False), name="bilstm_layer")(x)
+x = Dropout(0.20)(x)
+x = Dense(64, activation="relu", name="dense_feature_layer")(x)
+outputs = Dense(NUM_CLASSES, activation="softmax", name="output_layer")(x)
+
+model_bilstm = Model(inputs, outputs)
+model_bilstm.compile(
+    optimizer=tf.keras.optimizers.Adam(learning_rate=1e-4),
+    loss="sparse_categorical_crossentropy",
+    metrics=["accuracy"]
+)
+
+# ============================================================
+# KONTROL CALLBACK & DIREKTORI ARTEFAK
+# ============================================================
+os.makedirs(MODEL_DIR, exist_ok=True)
+checkpoint_path = os.path.join(MODEL_DIR, MODEL_FILE)
+
+callbacks = [
+    EarlyStopping(monitor="val_loss", patience=10, restore_best_weights=True),
+    ReduceLROnPlateau(monitor="val_loss", factor=0.5, patience=5, verbose=1),
+    ModelCheckpoint(checkpoint_path, monitor="val_loss", save_best_only=True, verbose=1)
+]
+
+# ============================================================
+# HIGH-PRECISION TRAINING BENCHMARK
+# ============================================================
+print("\n" + "="*60)
+print("EXECUTE MODEL TRAINING FITTING")
+print("="*60)
+
+t_train_start = time.perf_counter()
+history_bilstm = model_bilstm.fit(
+    X_train_input, y_train,
+    validation_data=(X_val_input, y_val),
+    epochs=50,
+    batch_size=32,
+    callbacks=callbacks,
+    verbose=1
+)
+duration_train_seconds = time.perf_counter() - t_train_start
+
+# Serialisasi log historis pelatihan murni
+history_path = os.path.join(MODEL_DIR, HISTORY_FILE)
+with open(history_path, "wb") as f:
+    pickle.dump(history_bilstm.history, f, protocol=pickle.HIGHEST_PROTOCOL)
+
+# ============================================================
+# EVALUASI VALIDASI BERBASIS ARTEFAK TERBAIK (LOAD BEST MODEL)
+# ============================================================
+print("\n" + "="*60)
+print(f"LOADING ARTEFAK BOBOT TERBAIK: {checkpoint_path}")
+print("="*60)
+best_model = load_model(checkpoint_path)
+
+# ============================================================
+# INFERENCE WITH SINGLE-SHOT TIMER (ANTI-DUPLIKASI)
+# ============================================================
+total_test_frames = len(y_test) * SEQUENCE_LENGTH
+
+t_infer_start = time.perf_counter()
+y_prob = best_model.predict(X_test_input, batch_size=32, verbose=0)
+duration_inference_seconds = time.perf_counter() - t_infer_start
+
+y_pred = np.argmax(y_prob, axis=1)
+
+# ============================================================
+# EVALUASI METRIKS AKADEMIK DAN KOMPUTASI
+# ============================================================
+accuracy = accuracy_score(y_test, y_pred)
+balanced_acc = balanced_accuracy_score(y_test, y_pred)
+mae = mean_absolute_error(y_test, y_pred)
+
+test_loss, test_acc = best_model.evaluate(X_test_input, y_test, verbose=0)
+
+fps_aktual = total_test_frames / duration_inference_seconds
+latency_per_frame_ms = (duration_inference_seconds * 1000) / total_test_frames
+
+report = classification_report(
+    y_test, y_pred,
+    target_names=["Valid", "Lower_Error", "Upper_Error"],
+    output_dict=True,
+    zero_division=0
+)
+cm = confusion_matrix(y_test, y_pred)
+print("\nConfusion Matrix")
+
+print(
+    pd.DataFrame(
+        cm,
+        index=["Valid", "Lower_Error", "Upper_Error"],
+        columns=["Valid", "Lower_Error", "Upper_Error"]
+    )
+)
+# ============================================================
+# HASIL OUTPUT NOTEBOOK
+# ============================================================
+print(f"\nAkurasi Standar   : {accuracy*100:.2f}%")
+print(f"Balanced Accuracy : {balanced_acc*100:.2f}%")
+print(f"Test Loss Cat     : {test_loss:.4f}")
+print(f"Throughput Speed  : {fps_aktual:.2f} FPS")
+
+print("\n📊 Classification Report:")
+print(classification_report(y_test, y_pred, target_names=["Valid", "Lower_Error", "Upper_Error"], zero_division=0))
+
+# ==========================================================
+# SERIALISASI OUTPUT KLASIFIKASI SECARA STANDAR (ARTIFACT)
+# ==========================================================
+DL_HYPERPARAMETERS = {
+    "conv_filters":[32,64],
+    "lstm_units":128,
+    "dropout":0.20,
+    "batch_size":32,
+    "learning_rate":1e-4,
+    "epochs":50,
+    "epochs_trained": int(len(history_bilstm.history["loss"])),
+    "optimizer":"Adam",
+    "loss":"sparse_categorical_crossentropy"
+}
+
+evaluation_payload = {
+    "manifest": {
+        "artifact_type": "classification",
+        "schema_version": int(SCHEMA_VERSION),
+        "experiment_id": EXPERIMENT_ID,
+        "pipeline": PIPELINE_TAG,
+        "seed": int(SEED),
+        "model_name": MODEL_NAME,
+        "version": EXPERIMENT_VERSION,
+        "hyperparameters": DL_HYPERPARAMETERS
+    },
+    "dataset": {
+        "train_samples": int(len(X_train_input)),
+        "val_samples": int(len(X_val_input)),
+        "test_samples": int(len(X_test_input)),
+        "input_shape": [int(SEQUENCE_LENGTH), int(FEATURE_DIM)],
+        "flatten_feature_dim": "N/A"  
+    },
+    "metrics": {
+        "accuracy": float(round(accuracy * 100, 2)),
+        "balanced_accuracy": float(round(balanced_acc * 100, 2)),
+        "precision": float(round(report["weighted avg"]["precision"], 4)),
+        "recall": float(round(report["weighted avg"]["recall"], 4)),
+        "f1": float(round(report["weighted avg"]["f1-score"], 4)),
+        "mae": float(round(mae, 4)),
+        "duration_train_seconds": float(round(duration_train_seconds, 4)),
+        "duration_inference_seconds": float(round(duration_inference_seconds, 4)),
+        "fps": float(round(fps_aktual, 2)),
+        "latency": float(round(latency_per_frame_ms, 4)),
+        "loss": float(round(test_loss,4)),
+    },
+    "data": {
+        "y_pred": y_pred,
+        "y_prob": y_prob,
+        "y_test": y_test,
+        "confusion_matrix": cm,
+        "training_history": history_bilstm.history,
+    }
+}
+
+# Injeksi langsung ke dictionary global notebook tanpa logika defensif
+all_results[f"CNN-BiLSTM_{PIPELINE_TAG}"] = evaluation_payload["metrics"]
+
+save_eval_path = os.path.join(MODEL_DIR, OUTPUT_EVAL_FILE)
+with open(save_eval_path, "wb") as f:
+    pickle.dump(evaluation_payload, f, protocol=pickle.HIGHEST_PROTOCOL)
+
+print(f"\n💾 ARTEFAK EVALUASI DEEP LEARNING BERHASIL DIKUNCI: {save_eval_path}")
+print("="*60)
+---
+CELL 39 TYPE code
+import os
+import time
+import pickle
+import random
+import numpy as np
+import pandas as pd
+import tensorflow as tf
+import matplotlib.pyplot as plt
+
+from tensorflow.keras.layers import (
+    Input,
+    Conv1D,
+    BatchNormalization,
+    Dense,
+    Dropout,
+    Bidirectional,
+    LSTM,
+    MultiHeadAttention,
+    LayerNormalization,
+    Add,
+    GlobalAveragePooling1D
+)
+from tensorflow.keras.models import Model, load_model
+from tensorflow.keras.callbacks import (
+    EarlyStopping,
+    ReduceLROnPlateau,
+    ModelCheckpoint
+)
+from sklearn.metrics import (
+    accuracy_score,
+    balanced_accuracy_score,
+    classification_report,
+    confusion_matrix,
+    mean_absolute_error
+)
+
+# ============================================================
+# INTERFACE MANIFES & KONFIGURASI TERPUSAT (PARAMETRIK)
+# ============================================================
+    # "public" (Pipeline 3) / "private" (Pipeline 4)
+EXPERIMENT_ID = "CNN_BiLSTM_Transformer"      # Penamaan rumpun hipotesis terpadu untuk pencatatan eksperimen
+MODEL_NAME = "CNN + BiLSTM + Transformer"
+EXPERIMENT_VERSION = "v1.0"
+SCHEMA_VERSION = 1
+
+MODEL_DIR = f"cnn_bilstm_transformer_{PIPELINE_TAG}"
+MODEL_FILE = "cnn_bilstm_transformer.keras"
+HISTORY_FILE = f"history_{PIPELINE_TAG}_bilstm_transformer_exp{EXPERIMENT_ID}_seed{SEED}.pkl"
+OUTPUT_EVAL_FILE = f"eval_{PIPELINE_TAG}_bilstm_transformer_exp{EXPERIMENT_ID}_seed{SEED}.pkl"
+
+# Amankan Reproduksibilitas Engine
+os.environ["PYTHONHASHSEED"] = str(SEED)
+random.seed(SEED)
+np.random.seed(SEED)
+tf.keras.utils.set_random_seed(SEED)
+
+print("="*60)
+print(f"🏗️  METADATA ENGINE DEEP LEARNING: {MODEL_NAME} ({PIPELINE_TAG.upper()})")
+print("="*60)
+
+# ============================================================
+# DATA PREPARATION (DIRECT VARIABLE MAPPING)
+# ============================================================
+X_train_input = X_train_feature
+X_val_input   = X_val_feature
+X_test_input  = X_test_feature
+NUM_CLASSES = len(np.unique(y_train))
+
+y_train_cat = tf.keras.utils.to_categorical(y_train, NUM_CLASSES)
+y_val_cat   = tf.keras.utils.to_categorical(y_val, NUM_CLASSES)
+y_test_cat  = tf.keras.utils.to_categorical(y_test, NUM_CLASSES)
+
+SEQUENCE_LENGTH = X_train_input.shape[1]  # 130
+FEATURE_DIM     = X_train_input.shape[2]  # 128
+LSTM_UNITS  = 128
+FFN_UNITS   = 256
+HEADS       = 4
+KEY_DIM     = 32
+DENSE_UNITS = 64
+
+def build_base_model(dropout_rate, l2_rate, label_smoothing_rate, initial_lr, 
+                     lstm_units=LSTM_UNITS, ffn_units=FFN_UNITS, 
+                     heads=HEADS, key_dim=KEY_DIM, dense_units=DENSE_UNITS):
+    
+    # FIX 1: Menggunakan konstanta global yang diekstrak secara dinamis
+    inputs = Input(shape=(SEQUENCE_LENGTH, FEATURE_DIM))
+    x = Conv1D(64,3,padding="same",activation="relu",kernel_regularizer=tf.keras.regularizers.l2(l2_rate))(inputs)
+    x = BatchNormalization()(x)
+
+    x = Conv1D(128,3,padding="same",activation="relu",kernel_regularizer=tf.keras.regularizers.l2(l2_rate))(x)
+    x = BatchNormalization()(x)
+    x = MaxPooling1D(2)(x)
+    x = Bidirectional(LSTM(lstm_units, return_sequences=True,dropout=dropout_rate,recurrent_dropout=0.2), name="bilstm")(x)
+    attention = MultiHeadAttention(num_heads=heads, key_dim=key_dim, dropout=0.1)(x, x)
+    x = Add()([x, attention])
+    x = LayerNormalization()(x)
+    
+    ffn = Dense(ffn_units, activation="relu")(x)
+    ffn = Dropout(0.1)(ffn)
+    ffn = Dense(lstm_units * 2)(ffn) # Menyesuaikan dimensi output BiLSTM (128*2) untuk residual connection
+    x = Add()([x, ffn])
+    x = LayerNormalization()(x)
+    x = GlobalAveragePooling1D()(x)
+    
+    x = Dropout(dropout_rate)(x)
+    x = Dense(dense_units, activation="relu", kernel_regularizer=tf.keras.regularizers.l2(l2_rate), name="dense_feature")(x)
+    outputs = Dense(NUM_CLASSES, activation="softmax", name="output")(x)
+    
+    compiled_model = Model(inputs, outputs)
+    compiled_model.compile(
+        optimizer=tf.keras.optimizers.AdamW(
+            learning_rate=initial_lr,
+            weight_decay=l2_rate
+        ),
+        loss=tf.keras.losses.CategoricalCrossentropy(label_smoothing=label_smoothing_rate),
+        metrics=["accuracy"]
+    )
+    return compiled_model
+
+print(f"📊 Train Feature Shape : {X_train_input.shape}")
+print(f"📊 Val Feature Shape   : {X_val_input.shape}")
+print(f"📊 Test Feature Shape  : {X_test_input.shape}")
+
+print("\nDistribusi Label (2-Class System):")
+for i, nama in enumerate(["Valid", "Lower_Error", "Upper_Error"]):
+    print(
+        f"{nama:12s} | "
+        f"Train : {(y_train==i).sum():3d} | "
+        f"Val : {(y_val==i).sum():3d} | "
+        f"Test : {(y_test==i).sum():3d}"
+    )
+
+# ============================================================
+# MEMBANGUN TOPOLOGI TRIPLE-HYBRID (CNN + BILSTM + TRANSFORMER)
+# ============================================================
+print("\n" + "="*60)
+print(f"MEMBANGUN ARSITEKTUR KOMPLEKS: {MODEL_NAME}")
+print("="*60)
+
+
+FINAL_CONFIG = {
+    "dropout_rate": 0.20,
+    "l2_rate": 1e-6,
+    "label_smoothing_rate": 0.0,
+    "initial_lr": 1e-4
+}
+
+model_bilstm_transformer = build_base_model(**FINAL_CONFIG)
+
+model_bilstm_transformer.summary()
+
+# ============================================================
+# CALLBACK & MANAJEMEN DIREKTORI MANDIRI
+# ============================================================
+os.makedirs(MODEL_DIR, exist_ok=True)
+checkpoint_path = os.path.join(MODEL_DIR, MODEL_FILE)
+
+callbacks = [
+    EarlyStopping(monitor="val_loss", patience=10, restore_best_weights=True),
+    ReduceLROnPlateau(monitor="val_loss", factor=0.5, patience=5, verbose=1),
+    ModelCheckpoint(checkpoint_path, monitor="val_loss", save_best_only=True, verbose=1)
+]
+
+# ============================================================
+# MODEL TRAINING BENCHMARK RUN
+# ============================================================
+print("\n" + "="*60)
+print(f"EXECUTE MODEL TRAINING: {MODEL_NAME}")
+print("="*60)
+
+t_train_start = time.perf_counter()
+history_bilstm_transformer = model_bilstm_transformer.fit(
+    X_train_input, y_train_cat,
+    validation_data=(X_val_input, y_val_cat),
+    epochs=150,
+    batch_size=32,
+    callbacks=callbacks,
+    verbose=1
+)
+duration_train_seconds = time.perf_counter() - t_train_start
+
+# Serialisasi riwayat pelatihan
+history_path = os.path.join(MODEL_DIR, HISTORY_FILE)
+with open(history_path, "wb") as f:
+    pickle.dump(history_bilstm_transformer.history, f, protocol=pickle.HIGHEST_PROTOCOL)
+
+# ============================================================
+# EVALUASI VALIDASI BERBASIS ARTEFAK BOBOT OPTIMAL
+# ============================================================
+print("\n" + "="*60)
+print(f"MEMUAT MODEL TERBAIK UNTUK EVALUASI: {checkpoint_path}")
+print("="*60)
+best_model = load_model(checkpoint_path)
+
+# ============================================================
+# INFERENCE RUN WITH LATENCY TRACKING
+# ============================================================
+total_test_frames = len(y_test) * SEQUENCE_LENGTH
+
+t_infer_start = time.perf_counter()
+y_prob = best_model.predict(X_test_input, batch_size=32, verbose=0)
+duration_inference_seconds = time.perf_counter() - t_infer_start
+
+y_pred = np.argmax(y_prob, axis=1)
+
+# ============================================================
+# METRIK EVALUASI AKADEMIK & KOMPUTASI
+# ============================================================
+accuracy = accuracy_score(y_test, y_pred)
+balanced_acc = balanced_accuracy_score(y_test, y_pred)
+mae = mean_absolute_error(y_test, y_pred)
+
+test_loss, test_acc = best_model.evaluate(
+    X_test_input,
+    y_test_cat,
+    verbose=0
+)
+fps_aktual = total_test_frames / duration_inference_seconds
+latency_per_frame_ms = (duration_inference_seconds * 1000) / total_test_frames
+
+report = classification_report(
+    y_test, y_pred,
+    target_names=["Valid", "Lower_Error", "Upper_Error"],
+    output_dict=True,
+    zero_division=0
+)
+
+# ============================================================
+# VISUALISASI LOG OUTPUT KE NOTEBOOK
+# ============================================================
+print(f"\nAkurasi Standar   : {accuracy*100:.2f}%")
+print(f"Balanced Accuracy : {balanced_acc*100:.2f}%")
+print(f"Test Loss Cat     : {test_loss:.4f}")
+print(f"Throughput Speed  : {fps_aktual:.2f} FPS")
+print(f"Mean Absolute Err : {mae:.4f}")
+
+print("\n📊 Classification Report:")
+print(classification_report(y_test, y_pred, target_names=["Valid", "Lower_Error", "Upper_Error"], zero_division=0))
+
+print("\n📊 Confusion Matrix:")
+cm = confusion_matrix(y_test, y_pred)
+cm_df = pd.DataFrame(cm, index=["Valid", "Lower_Error", "Upper_Error"], columns=["Valid", "Lower_Error", "Upper_Error"])
+print(cm_df)
+
+# ============================================================
+# SERIALISASI OUTPUT METRIK STANDAR KE ARTIFAK PAYLOAD
+# ============================================================
+DL_HYPERPARAMETERS = {
+    "conv_filters":[64,128],
+    "lstm_units":LSTM_UNITS,
+    "ffn_units":FFN_UNITS,
+    "heads":HEADS,
+    "key_dim":KEY_DIM,
+    "dense_units":DENSE_UNITS,
+
+    "dropout":FINAL_CONFIG["dropout_rate"],
+    "l2":FINAL_CONFIG["l2_rate"],
+    "learning_rate":FINAL_CONFIG["initial_lr"],
+    "label_smoothing":FINAL_CONFIG["label_smoothing_rate"],
+
+    "optimizer":"AdamW",
+    "loss":"CategoricalCrossentropy",
+
+    "batch_size":32,
+    "epochs":150,
+    "epochs_trained":len(history_bilstm_transformer.history["loss"])
+}
+
+evaluation_payload = {
+    "manifest": {
+        "artifact_type": "classification",
+        "schema_version": int(SCHEMA_VERSION),
+        "experiment_id": EXPERIMENT_ID,
+        "pipeline": PIPELINE_TAG,
+        "seed": int(SEED),
+        "model_name": MODEL_NAME,
+        "version": EXPERIMENT_VERSION,
+        "hyperparameters": DL_HYPERPARAMETERS
+    },
+    "dataset": {
+        "train_samples": int(len(X_train_input)),
+        "val_samples": int(len(X_val_input)),
+        "test_samples": int(len(X_test_input)),
+        "input_shape": [int(SEQUENCE_LENGTH), int(FEATURE_DIM)],
+        "flatten_feature_dim": "N/A"
+    },
+    "metrics": {
+        "accuracy": float(round(accuracy * 100, 2)),
+        "balanced_accuracy": float(round(balanced_acc * 100, 2)),
+        "precision": float(round(report["weighted avg"]["precision"], 4)),
+        "recall": float(round(report["weighted avg"]["recall"], 4)),
+        "f1": float(round(report["weighted avg"]["f1-score"], 4)),
+        "mae": float(round(mae, 4)),
+        "duration_train_seconds": float(round(duration_train_seconds, 4)),
+        "duration_inference_seconds": float(round(duration_inference_seconds, 4)),
+        "fps": float(round(fps_aktual, 2)),
+        "latency": float(round(latency_per_frame_ms, 4)),
+    },
+    "data": {
+        "y_pred": y_pred,
+        "y_test": y_test,
+        "confusion_matrix": cm,
+        "training_history": history_bilstm_transformer.history
+    }
+}
+
+# Sinkronisasi global dictionary notebook milikmu secara konsisten
+all_results[f"CNN-BiLSTM-Transformer_{PIPELINE_TAG}"] = evaluation_payload["metrics"]
+print("\nHasil berhasil disimpan ke all_results")
+
+# Pemanggilan fungsi grafik eksternal bawaan ekosistem notebook milikmu
+simpan_grafik_dan_data(history_bilstm_transformer, f"CNN_BiLSTM_Transformer_{PIPELINE_TAG}")
+
+save_eval_path = os.path.join(MODEL_DIR, OUTPUT_EVAL_FILE)
+with open(save_eval_path, "wb") as f:
+    pickle.dump(evaluation_payload, f, protocol=pickle.HIGHEST_PROTOCOL)
+
+print(f"\n💾 ARTEFAK EVALUASI TRIPLE-HYBRID DIKUNCI: {save_eval_path}")
+print("="*60)
+---
