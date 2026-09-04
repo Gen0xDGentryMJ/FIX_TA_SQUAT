@@ -14,8 +14,8 @@
             "padding_frames": 0
         },
         "inference": {
-            "latency_ms": 438.4832,
-            "fps": 296.48
+            "latency_ms": 262.6584,
+            "fps": 494.94
         },
         "template_information": {
             "number_of_templates": 2,
@@ -342,8 +342,8 @@
             "padding_frames": 0
         },
         "inference": {
-            "latency_ms": 306.232,
-            "fps": 424.51
+            "latency_ms": 250.9177,
+            "fps": 518.1
         },
         "template_information": {
             "number_of_templates": 2,
@@ -670,8 +670,8 @@
             "padding_frames": 0
         },
         "inference": {
-            "latency_ms": 396.6656,
-            "fps": 327.73
+            "latency_ms": 246.9044,
+            "fps": 526.52
         },
         "template_information": {
             "number_of_templates": 2,
@@ -998,8 +998,8 @@
             "padding_frames": 0
         },
         "inference": {
-            "latency_ms": 454.4961,
-            "fps": 286.03
+            "latency_ms": 249.2301,
+            "fps": 521.61
         },
         "template_information": {
             "number_of_templates": 2,
@@ -1326,8 +1326,8 @@
             "padding_frames": 0
         },
         "inference": {
-            "latency_ms": 295.964,
-            "fps": 439.24
+            "latency_ms": 287.9899,
+            "fps": 451.4
         },
         "template_information": {
             "number_of_templates": 2,
@@ -1654,8 +1654,8 @@
             "padding_frames": 0
         },
         "inference": {
-            "latency_ms": 155.4387,
-            "fps": 836.34
+            "latency_ms": 306.8483,
+            "fps": 423.66
         },
         "template_information": {
             "number_of_templates": 2,
@@ -1982,8 +1982,8 @@
             "padding_frames": 0
         },
         "inference": {
-            "latency_ms": 157.9206,
-            "fps": 823.2
+            "latency_ms": 255.332,
+            "fps": 509.14
         },
         "template_information": {
             "number_of_templates": 2,
@@ -2310,8 +2310,8 @@
             "padding_frames": 0
         },
         "inference": {
-            "latency_ms": 165.3886,
-            "fps": 786.03
+            "latency_ms": 254.0872,
+            "fps": 511.64
         },
         "template_information": {
             "number_of_templates": 2,
@@ -2638,8 +2638,8 @@
             "padding_frames": 0
         },
         "inference": {
-            "latency_ms": 150.2368,
-            "fps": 865.3
+            "latency_ms": 264.014,
+            "fps": 492.4
         },
         "template_information": {
             "number_of_templates": 2,
@@ -2966,8 +2966,8 @@
             "padding_frames": 0
         },
         "inference": {
-            "latency_ms": 194.7501,
-            "fps": 667.52
+            "latency_ms": 249.7058,
+            "fps": 520.61
         },
         "template_information": {
             "number_of_templates": 2,
@@ -3294,8 +3294,8 @@
             "padding_frames": 0
         },
         "inference": {
-            "latency_ms": 149.1203,
-            "fps": 871.78
+            "latency_ms": 285.5477,
+            "fps": 455.27
         },
         "template_information": {
             "number_of_templates": 2,
@@ -3622,8 +3622,8 @@
             "padding_frames": 0
         },
         "inference": {
-            "latency_ms": 219.811,
-            "fps": 591.42
+            "latency_ms": 309.9184,
+            "fps": 419.47
         },
         "template_information": {
             "number_of_templates": 2,
@@ -3950,8 +3950,8 @@
             "padding_frames": 0
         },
         "inference": {
-            "latency_ms": 158.0722,
-            "fps": 822.41
+            "latency_ms": 282.865,
+            "fps": 459.58
         },
         "template_information": {
             "number_of_templates": 2,
@@ -4278,8 +4278,8 @@
             "padding_frames": 0
         },
         "inference": {
-            "latency_ms": 163.538,
-            "fps": 794.92
+            "latency_ms": 269.6331,
+            "fps": 482.14
         },
         "template_information": {
             "number_of_templates": 2,
@@ -4606,8 +4606,8 @@
             "padding_frames": 0
         },
         "inference": {
-            "latency_ms": 253.2508,
-            "fps": 513.33
+            "latency_ms": 247.9761,
+            "fps": 524.24
         },
         "template_information": {
             "number_of_templates": 2,
@@ -4934,8 +4934,8 @@
             "padding_frames": 0
         },
         "inference": {
-            "latency_ms": 194.8421,
-            "fps": 667.21
+            "latency_ms": 254.1502,
+            "fps": 511.51
         },
         "template_information": {
             "number_of_templates": 2,
@@ -5262,8 +5262,8 @@
             "padding_frames": 0
         },
         "inference": {
-            "latency_ms": 142.9472,
-            "fps": 909.43
+            "latency_ms": 256.8858,
+            "fps": 506.06
         },
         "template_information": {
             "number_of_templates": 2,
@@ -5590,8 +5590,8 @@
             "padding_frames": 0
         },
         "inference": {
-            "latency_ms": 196.8076,
-            "fps": 660.54
+            "latency_ms": 254.102,
+            "fps": 511.61
         },
         "template_information": {
             "number_of_templates": 2,
@@ -5918,8 +5918,8 @@
             "padding_frames": 0
         },
         "inference": {
-            "latency_ms": 198.7796,
-            "fps": 653.99
+            "latency_ms": 263.0179,
+            "fps": 494.26
         },
         "template_information": {
             "number_of_templates": 2,
@@ -6246,8 +6246,8 @@
             "padding_frames": 0
         },
         "inference": {
-            "latency_ms": 184.0072,
-            "fps": 706.49
+            "latency_ms": 291.281,
+            "fps": 446.3
         },
         "template_information": {
             "number_of_templates": 2,
@@ -6574,8 +6574,8 @@
             "padding_frames": 0
         },
         "inference": {
-            "latency_ms": 151.4485,
-            "fps": 858.38
+            "latency_ms": 250.7515,
+            "fps": 518.44
         },
         "template_information": {
             "number_of_templates": 2,
@@ -6902,8 +6902,8 @@
             "padding_frames": 0
         },
         "inference": {
-            "latency_ms": 167.6977,
-            "fps": 775.2
+            "latency_ms": 246.3014,
+            "fps": 527.81
         },
         "template_information": {
             "number_of_templates": 2,
@@ -7230,8 +7230,8 @@
             "padding_frames": 0
         },
         "inference": {
-            "latency_ms": 162.8716,
-            "fps": 798.17
+            "latency_ms": 245.8985,
+            "fps": 528.67
         },
         "template_information": {
             "number_of_templates": 2,
@@ -7558,8 +7558,8 @@
             "padding_frames": 0
         },
         "inference": {
-            "latency_ms": 168.2301,
-            "fps": 772.75
+            "latency_ms": 246.7844,
+            "fps": 526.78
         },
         "template_information": {
             "number_of_templates": 2,
@@ -7886,8 +7886,8 @@
             "padding_frames": 0
         },
         "inference": {
-            "latency_ms": 160.4712,
-            "fps": 810.11
+            "latency_ms": 248.7946,
+            "fps": 522.52
         },
         "template_information": {
             "number_of_templates": 2,
@@ -8214,8 +8214,8 @@
             "padding_frames": 0
         },
         "inference": {
-            "latency_ms": 202.9722,
-            "fps": 640.48
+            "latency_ms": 249.7671,
+            "fps": 520.48
         },
         "template_information": {
             "number_of_templates": 2,
@@ -8542,8 +8542,8 @@
             "padding_frames": 0
         },
         "inference": {
-            "latency_ms": 287.5605,
-            "fps": 452.08
+            "latency_ms": 252.0688,
+            "fps": 515.73
         },
         "template_information": {
             "number_of_templates": 2,
@@ -8870,8 +8870,8 @@
             "padding_frames": 0
         },
         "inference": {
-            "latency_ms": 408.3753,
-            "fps": 318.33
+            "latency_ms": 251.3416,
+            "fps": 517.22
         },
         "template_information": {
             "number_of_templates": 2,
@@ -9198,8 +9198,8 @@
             "padding_frames": 0
         },
         "inference": {
-            "latency_ms": 388.3643,
-            "fps": 334.74
+            "latency_ms": 247.4506,
+            "fps": 525.36
         },
         "template_information": {
             "number_of_templates": 2,
@@ -9526,8 +9526,8 @@
             "padding_frames": 0
         },
         "inference": {
-            "latency_ms": 392.3221,
-            "fps": 331.36
+            "latency_ms": 247.5092,
+            "fps": 525.23
         },
         "template_information": {
             "number_of_templates": 2,
@@ -9854,8 +9854,8 @@
             "padding_frames": 0
         },
         "inference": {
-            "latency_ms": 370.0144,
-            "fps": 351.34
+            "latency_ms": 249.7604,
+            "fps": 520.5
         },
         "template_information": {
             "number_of_templates": 2,
@@ -10182,8 +10182,8 @@
             "padding_frames": 0
         },
         "inference": {
-            "latency_ms": 357.8393,
-            "fps": 363.29
+            "latency_ms": 278.5981,
+            "fps": 466.62
         },
         "template_information": {
             "number_of_templates": 2,
@@ -10510,8 +10510,8 @@
             "padding_frames": 0
         },
         "inference": {
-            "latency_ms": 370.0902,
-            "fps": 351.27
+            "latency_ms": 248.7216,
+            "fps": 522.67
         },
         "template_information": {
             "number_of_templates": 2,
@@ -10838,8 +10838,8 @@
             "padding_frames": 0
         },
         "inference": {
-            "latency_ms": 340.4717,
-            "fps": 381.82
+            "latency_ms": 256.9723,
+            "fps": 505.89
         },
         "template_information": {
             "number_of_templates": 2,
@@ -11166,8 +11166,8 @@
             "padding_frames": 0
         },
         "inference": {
-            "latency_ms": 312.0761,
-            "fps": 416.57
+            "latency_ms": 247.3145,
+            "fps": 525.65
         },
         "template_information": {
             "number_of_templates": 2,
@@ -11494,8 +11494,8 @@
             "padding_frames": 0
         },
         "inference": {
-            "latency_ms": 341.0439,
-            "fps": 381.18
+            "latency_ms": 254.6165,
+            "fps": 510.57
         },
         "template_information": {
             "number_of_templates": 2,
@@ -11822,8 +11822,8 @@
             "padding_frames": 0
         },
         "inference": {
-            "latency_ms": 330.1084,
-            "fps": 393.81
+            "latency_ms": 269.4688,
+            "fps": 482.43
         },
         "template_information": {
             "number_of_templates": 2,
@@ -12150,8 +12150,8 @@
             "padding_frames": 0
         },
         "inference": {
-            "latency_ms": 380.2574,
-            "fps": 341.87
+            "latency_ms": 248.5056,
+            "fps": 523.13
         },
         "template_information": {
             "number_of_templates": 2,
@@ -12478,8 +12478,8 @@
             "padding_frames": 0
         },
         "inference": {
-            "latency_ms": 308.3634,
-            "fps": 421.58
+            "latency_ms": 251.9917,
+            "fps": 515.89
         },
         "template_information": {
             "number_of_templates": 2,
@@ -12806,8 +12806,8 @@
             "padding_frames": 0
         },
         "inference": {
-            "latency_ms": 390.8665,
-            "fps": 332.59
+            "latency_ms": 273.3452,
+            "fps": 475.59
         },
         "template_information": {
             "number_of_templates": 2,
@@ -13134,8 +13134,8 @@
             "padding_frames": 0
         },
         "inference": {
-            "latency_ms": 357.6806,
-            "fps": 363.45
+            "latency_ms": 245.9469,
+            "fps": 528.57
         },
         "template_information": {
             "number_of_templates": 2,
@@ -13462,8 +13462,8 @@
             "padding_frames": 0
         },
         "inference": {
-            "latency_ms": 386.2264,
-            "fps": 336.59
+            "latency_ms": 247.2188,
+            "fps": 525.85
         },
         "template_information": {
             "number_of_templates": 2,
@@ -13790,8 +13790,8 @@
             "padding_frames": 0
         },
         "inference": {
-            "latency_ms": 294.5769,
-            "fps": 441.31
+            "latency_ms": 245.9652,
+            "fps": 528.53
         },
         "template_information": {
             "number_of_templates": 2,
@@ -14118,8 +14118,8 @@
             "padding_frames": 0
         },
         "inference": {
-            "latency_ms": 293.8726,
-            "fps": 442.37
+            "latency_ms": 247.7047,
+            "fps": 524.82
         },
         "template_information": {
             "number_of_templates": 2,
@@ -14446,8 +14446,8 @@
             "padding_frames": 0
         },
         "inference": {
-            "latency_ms": 359.6776,
-            "fps": 361.43
+            "latency_ms": 246.0411,
+            "fps": 528.37
         },
         "template_information": {
             "number_of_templates": 2,
@@ -14774,8 +14774,8 @@
             "padding_frames": 0
         },
         "inference": {
-            "latency_ms": 364.2182,
-            "fps": 356.93
+            "latency_ms": 248.0028,
+            "fps": 524.19
         },
         "template_information": {
             "number_of_templates": 2,
@@ -15102,8 +15102,8 @@
             "padding_frames": 0
         },
         "inference": {
-            "latency_ms": 297.7052,
-            "fps": 436.67
+            "latency_ms": 247.5526,
+            "fps": 525.14
         },
         "template_information": {
             "number_of_templates": 2,
@@ -15430,8 +15430,8 @@
             "padding_frames": 0
         },
         "inference": {
-            "latency_ms": 355.7124,
-            "fps": 365.46
+            "latency_ms": 247.6814,
+            "fps": 524.87
         },
         "template_information": {
             "number_of_templates": 2,
@@ -15758,8 +15758,8 @@
             "padding_frames": 0
         },
         "inference": {
-            "latency_ms": 373.908,
-            "fps": 347.68
+            "latency_ms": 247.3683,
+            "fps": 525.53
         },
         "template_information": {
             "number_of_templates": 2,
@@ -16086,8 +16086,8 @@
             "padding_frames": 0
         },
         "inference": {
-            "latency_ms": 415.5333,
-            "fps": 312.85
+            "latency_ms": 247.1721,
+            "fps": 525.95
         },
         "template_information": {
             "number_of_templates": 2,
@@ -16414,8 +16414,8 @@
             "padding_frames": 0
         },
         "inference": {
-            "latency_ms": 411.9051,
-            "fps": 315.61
+            "latency_ms": 252.4745,
+            "fps": 514.9
         },
         "template_information": {
             "number_of_templates": 2,
@@ -16742,8 +16742,8 @@
             "padding_frames": 0
         },
         "inference": {
-            "latency_ms": 322.3925,
-            "fps": 403.24
+            "latency_ms": 252.1348,
+            "fps": 515.6
         },
         "template_information": {
             "number_of_templates": 2,
@@ -17070,8 +17070,8 @@
             "padding_frames": 0
         },
         "inference": {
-            "latency_ms": 337.1437,
-            "fps": 385.59
+            "latency_ms": 247.2179,
+            "fps": 525.85
         },
         "template_information": {
             "number_of_templates": 2,
@@ -17398,8 +17398,8 @@
             "padding_frames": 0
         },
         "inference": {
-            "latency_ms": 322.8016,
-            "fps": 402.72
+            "latency_ms": 251.719,
+            "fps": 516.45
         },
         "template_information": {
             "number_of_templates": 2,
@@ -17726,8 +17726,8 @@
             "padding_frames": 0
         },
         "inference": {
-            "latency_ms": 427.9377,
-            "fps": 303.78
+            "latency_ms": 248.4426,
+            "fps": 523.26
         },
         "template_information": {
             "number_of_templates": 2,
@@ -18054,8 +18054,8 @@
             "padding_frames": 0
         },
         "inference": {
-            "latency_ms": 341.6958,
-            "fps": 380.46
+            "latency_ms": 248.6033,
+            "fps": 522.92
         },
         "template_information": {
             "number_of_templates": 2,
