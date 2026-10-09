@@ -1,0 +1,429 @@
+# TEST CNN page ...
+# uji cnn best tuning weight class uji 
+import os
+import time
+import pickle
+import numpy as np
+import pandas as pd
+import tensorflow as tf
+from tensorflow.keras.layers import Input, Conv1D, BatchNormalization, Dense, Dropout, GlobalAveragePooling1D, GlobalMaxPooling1D
+from tensorflow.keras.models import Model
+from tensorflow.keras.callbacks import EarlyStopping, ReduceLROnPlateau, ModelCheckpoint
+from tensorflow.keras.regularizers import l2
+from tensorflow.keras.optimizers import Adam, SGD
+from sklearn.metrics import accuracy_score, classification_report, confusion_matrix, mean_absolute_error, balanced_accuracy_score
+from sklearn.utils.class_weight import compute_class_weight
+
+# ==========================================================
+# FIXED HYPERPARAMETERS (DARI HASIL BEST TUNING)
+# ==========================================================
+EXPERIMENT_ID_BASE = "CNN_BT_UJI_2_CLASS"
+MODEL_NAME = "Deep Learning CNN"
+EXPERIMENT_VERSION = "v1.0"
+SCHEMA_VERSION = 1
+
+PIPELINE_TAG_UJI = "EXP-01"
+PIPELINE_TAG = "private_60_20_20"   
+# PIPELINE_TAG = "private_70_20_10"   
+# PIPELINE_TAG = "private_70_15_15"   
+# PIPELINE_TAG = "private_80_10_10"   
+# PIPELINE_TAG = "private_8_1_1_LD"   
+
+TARGET_NAMES=["Valid", "Error"]
+EPOCHS = 150
+POOLING = "avg"  # "avg" or "max"
+# POOLING = "max"  # "avg" or "max"
+# X_TRAIN = X_train_3c
+# Y_TRAIN = y_train_3c
+# X_VAL = X_val_3c
+# Y_VAL = y_val_3c
+# X_TEST = X_test_3c
+# Y_TEST = y_test_3c
+
+X_TRAIN_2_CLASS = X_train_2_class
+Y_TRAIN_2_CLASS = y_train_2_class
+X_VAL_2_CLASS = X_val_2_class
+Y_VAL_2_CLASS = y_val_2_class
+X_TEST_2_CLASS = X_test_2_class
+Y_TEST_2_CLASS = y_test_2_class
+
+TEST_TYPE = "MULTI"  # "MULTI" or "SINGLE"
+# TEST_TYPE = "SINGLE"  # "MULTI" or "SINGLE"
+
+MULTI_BATCH_SIZE = [ 8, 16, 32]
+MULTI_LEARNING_RATE = [ 0.0001, 0.00005]
+MULTI_DROPOUT = [ 0.1, 0.2, 0.3 , 0.4, 0.5]
+MULTI_L2_REG = [ 1e-05, 1e-04, 1e-03, 5e-05]
+MULTI_LABEL_SMOOTHING = [ 0.05]
+MULTI_POOLING = ["max"]
+# MULTI_POOLING = ["avg"]
+# MULTI_POOLING = ["avg", "max"]
+MULTI_WEIGHT_CLASS = [ True]
+# MULTI_WEIGHT_CLASS = [ False]
+
+NUM_COUNT = 0 
+# NUM_COUNT = 120 
+# BATCH_SIZE = 8          
+# BATCH_SIZE = 16          
+BATCH_SIZE = 32          
+LEARNING_RATE = 0.0001
+# LEARNING_RATE = 0.00005
+# DROPOUT = 0.1            
+# DROPOUT = 0.2            
+DROPOUT = 0.3            
+# DROPOUT = 0.4            
+# DROPOUT = 0.5            
+L2_REG = 1e-05           
+# L2_REG = 1e-04           
+# L2_REG = 1e-03           
+# L2_REG = 5e-05           
+# L2_REG = 5e-04           
+LABEL_SMOOTHING = 0.05  
+# LABEL_SMOOTHING = 0.1  
+# LABEL_SMOOTHING = 0  
+
+if 'PIPELINE_TAG' not in globals(): PIPELINE_TAG = "Default_Tag"
+if 'SEED' not in globals(): SEED = 42
+
+test_results = {}
+NUM_CLASSES_2_CLASS = 2
+
+# ==========================================================
+# KONVERSI LABEL KE ONE-HOT & PERHITUNGAN CLASS WEIGHT
+# ==========================================================
+y_train_oh = tf.keras.utils.to_categorical(Y_TRAIN_2_CLASS, NUM_CLASSES_2_CLASS)
+y_val_oh   = tf.keras.utils.to_categorical(Y_VAL_2_CLASS, NUM_CLASSES_2_CLASS)
+y_test_oh  = tf.keras.utils.to_categorical(Y_TEST_2_CLASS, NUM_CLASSES_2_CLASS)
+
+classes = np.unique(Y_TRAIN_2_CLASS)
+calculated_weights = compute_class_weight(
+    class_weight='balanced',
+    classes=classes,
+    y=Y_TRAIN_2_CLASS
+)
+class_weights_dict = dict(zip(classes, calculated_weights))
+
+print("\n" + "="*70)
+print(f"⚖️ DISTRIBUSI BOBOT KELAS (CLASS WEIGHTS):")
+for cls, weight in class_weights_dict.items():
+    print(f"   Kelas {cls} (Target): Bobot = {weight:.4f}")
+print("="*70 + "\n")
+
+# ==========================================================
+# DAFTAR SKENARIO EKSPERIMEN DENSE LAYER
+# ==========================================================
+experiments_pool = [
+    ("CNN-D64", 128, [64]),
+]
+
+# ==========================================================
+# HELPER: BUILD MODEL
+# ==========================================================
+def build_cnn_model_2_class(input_shape, frame_dim, classifier_dims, pooling, l2_reg, dropout, num_classes, learning_rate, label_smoothing):
+    inputs = Input(shape=input_shape)
+    x = Conv1D(128, 5, padding="same", activation="relu", kernel_regularizer=l2(l2_reg))(inputs)
+    if pooling == "avg":
+        x_flat = GlobalAveragePooling1D()(x)
+    else:
+        x_flat = GlobalMaxPooling1D()(x)
+    x_dense = x_flat
+    for idx, units in enumerate(classifier_dims):
+        x_dense = Dense(units, activation="relu", kernel_regularizer=l2(l2_reg), name=f"classifier_dense_{idx+1}")(x_dense)
+        x_dense = Dropout(dropout)(x_dense)
+    outputs = Dense(num_classes, activation="softmax")(x_dense)
+    model = Model(inputs, outputs)
+    model.compile(
+        optimizer=Adam(learning_rate=learning_rate),
+        loss=tf.keras.losses.CategoricalCrossentropy(label_smoothing=label_smoothing),
+        metrics=["accuracy"]
+    )
+    return model
+# ==========================================================
+# HELPER: EVALUATE & BUILD PAYLOAD
+# ==========================================================
+def run_evaluation_and_payload(model, history, exp_id, pooling_tag,
+                                batch_size, learning_rate, dropout, l2_reg,
+                                label_smoothing, frame_dim, classifier_dims,
+                                use_class_weight, start_train_time, end_train_time):
+    start_inf = time.perf_counter()
+    y_prob_1  = model.predict(X_TEST_2_CLASS, batch_size=batch_size, verbose=0)
+    end_inf   = time.perf_counter()
+    test_loss_1, test_acc_1 = model.evaluate(X_TEST_2_CLASS, y_test_oh, verbose=0)
+    y_pred_1 = np.argmax(y_prob_1, axis=1)
+    report_1       = classification_report(Y_TEST_2_CLASS, y_pred_1, target_names=TARGET_NAMES, zero_division=0, output_dict=True)
+    cm_1           = confusion_matrix(Y_TEST_2_CLASS, y_pred_1)
+    balanced_acc_1 = balanced_accuracy_score(Y_TEST_2_CLASS, y_pred_1)
+    mae_1          = mean_absolute_error(Y_TEST_2_CLASS, y_pred_1)
+    total_frames   = np.sum([v.shape[0] for v in X_TEST_2_CLASS])
+    dur_train      = end_train_time - start_train_time
+    dur_inf        = end_inf - start_inf
+    fps_1          = total_frames / dur_inf
+    latency_1      = (dur_inf * 1000) / total_frames
+    best_idx     = int(np.argmax(history.history['accuracy']))
+    best_epoch   = best_idx + 1
+    best_tr_acc  = float(history.history['accuracy'][best_idx])
+    best_tr_loss = float(history.history['loss'][best_idx])
+    best_vl_acc  = float(history.history['val_accuracy'][best_idx])
+    best_vl_loss = float(history.history['val_loss'][best_idx])
+    gap_loss     = float(best_vl_loss - best_tr_loss)
+    total_epochs = len(history.history['loss'])
+    print(f"\n🎯 [BEST TRAIN ACC EPOCH ({best_epoch}/{total_epochs})]")
+    print(f"  Train Acc   : {best_tr_acc*100:.2f}%  | Train Loss : {best_tr_loss:.4f}")
+    print(f"  Val Acc     : {best_vl_acc*100:.2f}%  | Val Loss   : {best_vl_loss:.4f}")
+    print(f"  Overfit Gap : {gap_loss:+.4f}")
+    print(f"  Test Acc    : {test_acc_1*100:.2f}%  | Balanced   : {balanced_acc_1*100:.2f}%")
+    print(f"  Loss        : {test_loss_1:.4f}  | MAE        : {mae_1:.4f}")
+    print(f"  FPS         : {fps_1:.2f}  | Latency    : {latency_1:.4f} ms")
+    cm_df = pd.DataFrame(cm_1,
+        index=[f"Actual {t}" for t in TARGET_NAMES],
+        columns=[f"Predicted {t}" for t in TARGET_NAMES])
+    print("\n📋 Classification Report:")
+    print(classification_report(Y_TEST_2_CLASS, y_pred_1, target_names=TARGET_NAMES, zero_division=0))
+    print("\n📊 Confusion Matrix:")
+    print(cm_df)
+    payload = {
+        "manifest": {
+            "artifact_type": "classification",
+            "schema_version": SCHEMA_VERSION,
+            "experiment_id": exp_id,
+            "pipeline": PIPELINE_TAG,
+            "seed": SEED,
+            "model_name": MODEL_NAME,
+            "version": EXPERIMENT_VERSION,
+            "hyperparameters": {
+                "epochs": EPOCHS,
+                "batch_size": batch_size,           # ← FIX #3: pakai parameter fungsi
+                "learning_rate": learning_rate,     # ← FIX #3
+                "dropout": dropout,                 # ← FIX #3
+                "l2_regularizer": l2_reg,           # ← FIX #3
+                "label_smoothing": label_smoothing, # ← FIX #3
+                "pooling": pooling_tag,             # ← FIX #4
+                "use_class_weight": use_class_weight,
+                "conv1_filters": 128,
+                "frame_embedding_units": frame_dim,
+                "classifier_dense_units": classifier_dims
+            }
+        },
+        "dataset": {
+            "train_samples": int(len(X_TRAIN)),
+            "test_samples": int(len(X_TEST_2_CLASS)),
+            "input_shape": list(X_TRAIN.shape[1:])
+        },
+        "metrics": {
+            "best_train_epoch_stats": {
+                "best_epoch": int(best_epoch),
+                "total_epochs": int(total_epochs),
+                "train_acc": float(round(best_tr_acc * 100, 2)),
+                "train_loss": float(round(best_tr_loss, 4)),
+                "val_acc": float(round(best_vl_acc * 100, 2)),
+                "val_loss": float(round(best_vl_loss, 4)),
+                "overfit_gap_loss": float(round(gap_loss, 4))
+            },
+            "test_1": {
+                "accuracy": float(round(test_acc_1 * 100, 2)),
+                "balanced_accuracy": float(round(balanced_acc_1 * 100, 2)),
+                "precision": float(round(report_1["weighted avg"]["precision"], 4)),
+                "recall": float(round(report_1["weighted avg"]["recall"], 4)),
+                "f1_macro":    float(round(report_1["macro avg"]["f1-score"], 4)),
+                "f1_weighted": float(round(report_1["weighted avg"]["f1-score"], 4)),
+                "mae": float(round(mae_1, 4)),
+                "loss": float(round(test_loss_1, 4)),
+                "fps": float(round(fps_1, 2)),
+                "latency": float(round(latency_1, 4))
+            },
+            "duration_train_seconds": float(round(dur_train, 4))
+        },
+        "data": {
+            "test_1_results": {"y_pred": y_pred_1, "y_test": Y_TEST_2_CLASS, "confusion_matrix": cm_1},  # ← FIX #2: Y_TEST bukan y_test_3c
+            "training_history": history.history,
+            "remark": f"CNN - Struktur Dense {classifier_dims} | Pooling: {pooling_tag}"
+        }
+    }
+    return payload
+
+# ==========================================================
+# SINGLE MODE
+# ==========================================================
+if TEST_TYPE == "SINGLE":
+    for exp_name, frame_dim, classifier_dims in experiments_pool:
+        CURRENT_EXP_ID = f"{EXPERIMENT_ID_BASE}_{exp_name}"
+        print("\n" + "="*70)
+        print(f"🚀 EKSPERIMEN: {CURRENT_EXP_ID}")
+        print("="*70)
+        tf.keras.utils.set_random_seed(SEED)
+        model = build_cnn_model_2_class(
+            input_shape=(X_TRAIN_2_CLASS.shape[1], X_TRAIN_2_CLASS.shape[2]),
+            frame_dim=frame_dim, classifier_dims=classifier_dims,
+            pooling=POOLING, l2_reg=L2_REG, dropout=DROPOUT,
+            num_classes=NUM_CLASSES, learning_rate=LEARNING_RATE,
+            label_smoothing=LABEL_SMOOTHING
+        )
+        output_dir = f"cnn_feature_{PIPELINE_TAG}"
+        os.makedirs(output_dir, exist_ok=True)
+        callbacks = [
+            EarlyStopping(monitor="val_loss", patience=10, restore_best_weights=True),
+            ReduceLROnPlateau(monitor="val_loss", factor=0.5, patience=8, min_delta=1e-3),
+            ModelCheckpoint(os.path.join(output_dir, f"model_{CURRENT_EXP_ID}_{POOLING}_{PIPELINE_TAG}.keras"), monitor="val_loss", save_best_only=True)
+        ]
+        start_train = time.perf_counter()
+        history = model.fit(
+            X_TRAIN_2_CLASS, y_train_oh,
+            validation_data=(X_VAL_2_CLASS, y_val_oh),
+            epochs=EPOCHS, batch_size=BATCH_SIZE,
+            callbacks=callbacks, verbose=1,
+            class_weight=class_weights_dict
+        )
+        end_train = time.perf_counter()
+        payload = run_evaluation_and_payload(
+            model, history, CURRENT_EXP_ID, POOLING,
+            BATCH_SIZE, LEARNING_RATE, DROPOUT, L2_REG,
+            LABEL_SMOOTHING, frame_dim, classifier_dims,
+            True, start_train, end_train
+        )
+        result_key = f"{CURRENT_EXP_ID}_{POOLING}_{PIPELINE_TAG_UJI}"
+        test_results[result_key] = payload["metrics"]
+        if 'simpan_grafik_dan_data' in globals():
+            simpan_grafik_dan_data(history, result_key, f"Grafik_Dataset_{PIPELINE_TAG}_{POOLING}_Uji")
+        pkl_file = f"eval_{POOLING}_{PIPELINE_TAG_UJI}_{CURRENT_EXP_ID}.pkl"
+        with open(os.path.join(output_dir, pkl_file), "wb") as f:
+            pickle.dump(payload, f, protocol=pickle.HIGHEST_PROTOCOL)
+# ==========================================================
+# MULTI MODE (GRID SEARCH)
+# ==========================================================
+else:
+    exp_counter = NUM_COUNT
+    for dbatch_size in MULTI_BATCH_SIZE:
+        for dlearning_rate in MULTI_LEARNING_RATE:
+            for ddropout in MULTI_DROPOUT:
+                for dl2_reg in MULTI_L2_REG:
+                    for dlabel_smoothing in MULTI_LABEL_SMOOTHING:
+                        for dpooling in MULTI_POOLING:
+                            for dweight_class in MULTI_WEIGHT_CLASS:
+                                for exp_name, frame_dim, classifier_dims in experiments_pool:
+                                    exp_counter += 1
+                                    # ← FIX #5: CURRENT_EXP_ID unik per kombinasi
+                                    CURRENT_EXP_ID = (
+                                        f"{EXPERIMENT_ID_BASE}_{exp_name}"
+                                        f"_{dpooling}"
+                                        f"_EXP-{exp_counter}"
+                                    )
+                                    TITLE_EXP_ID = (
+                                        f"{EXPERIMENT_ID_BASE}_{exp_name}"
+                                         f"_bs{dbatch_size}"
+                                        f"_lr{dlearning_rate}"
+                                        f"_do{ddropout}"
+                                        f"_l2{dl2_reg}"
+                                        f"_ls{dlabel_smoothing}"
+                                        f"_{dpooling}"
+                                        f"_{'wc' if dweight_class else 'nwc'}"
+                                        f"_EXP-{exp_counter}"
+                                    )
+                                    print("\n" + "="*70)
+                                    print(f"🚀 [{exp_counter}] EKSPERIMEN: {TITLE_EXP_ID}")
+                                    print("="*70)
+                                    tf.keras.utils.set_random_seed(SEED)
+                                    model = build_cnn_model_2_class(
+                                        input_shape=(X_TRAIN_2_CLASS.shape[1], X_TRAIN_2_CLASS.shape[2]),
+                                        frame_dim=frame_dim, classifier_dims=classifier_dims,
+                                        pooling=dpooling, l2_reg=dl2_reg, dropout=ddropout,
+                                        num_classes=NUM_CLASSES, learning_rate=dlearning_rate,
+                                        label_smoothing=dlabel_smoothing
+                                    )
+                                    output_dir = f"cnn_feature_{PIPELINE_TAG}"
+                                    os.makedirs(output_dir, exist_ok=True)
+                                    callbacks = [
+                                        EarlyStopping(monitor="val_loss", patience=10, restore_best_weights=True),
+                                        ReduceLROnPlateau(monitor="val_loss", factor=0.5, patience=8, min_delta=1e-3),
+                                        ModelCheckpoint(
+                                            os.path.join(output_dir, f"model_{CURRENT_EXP_ID}_{PIPELINE_TAG}.keras"),
+                                            monitor="val_loss", save_best_only=True
+                                        )
+                                    ]
+                                    start_train = time.perf_counter()
+                                    history = model.fit(
+                                        X_TRAIN_2_CLASS, y_train_oh,
+                                        validation_data=(X_VAL_2_CLASS, y_val_oh),
+                                        epochs=EPOCHS, batch_size=dbatch_size,
+                                        callbacks=callbacks, verbose=0,
+                                        class_weight=class_weights_dict if dweight_class else None
+                                    )
+                                    end_train = time.perf_counter()
+                                    payload = run_evaluation_and_payload(
+                                        model, history, CURRENT_EXP_ID, dpooling,  # ← FIX #4
+                                        dbatch_size, dlearning_rate, ddropout, dl2_reg,
+                                        dlabel_smoothing, frame_dim, classifier_dims,
+                                        dweight_class, start_train, end_train
+                                    )
+                                    result_key = f"{CURRENT_EXP_ID}"
+                                    test_results[result_key] = payload
+                                    if 'simpan_grafik_dan_data' in globals():
+                                        simpan_grafik_dan_data(history, result_key, f"Grafik_Dataset_{PIPELINE_TAG}_{dpooling}_Uji")
+                                    pkl_file = f"eval_{dpooling}_{CURRENT_EXP_ID}.pkl"
+                                    with open(os.path.join(output_dir, pkl_file), "wb") as f:
+                                        pickle.dump(payload, f, protocol=pickle.HIGHEST_PROTOCOL)
+    # ← FIX #6: Excel export DI LUAR semua loop (setelah semua eksperimen selesai)
+    print(f"\n✅ Total eksperimen selesai: {exp_counter}")
+# ==========================================================
+# EKSPOR EXCEL — Selalu dijalankan setelah SINGLE maupun MULTI
+# ==========================================================
+print("\n" + "="*70 + "\n⚙️ MENYUSUN TABEL RINGKASAN KE EXCEL...\n" + "="*70)
+summary_rows = []
+for key, full_payload in test_results.items():
+    metrics = full_payload["metrics"]
+    hparams = full_payload["manifest"]["hyperparameters"]
+    # 1. FORMAT EPOCH: "EPOCH (55/78)"
+    epoch_str = (
+        f"EPOCH ({metrics['best_train_epoch_stats']['best_epoch']}"
+        f"/{metrics['best_train_epoch_stats']['total_epochs']})"
+    )
+    # 2. FORMAT CHANGES: multiline string (tampil rapi di Excel dengan Wrap Text)
+    class_weight_str = "ON" if hparams.get("use_class_weight", True) else "OFF"
+    changes_str = (
+        f"OPTIMIZER = Adam\n"
+        f"BATCH_SIZE = {hparams['batch_size']}\n"
+        f"LEARNING_RATE = {hparams['learning_rate']}\n"
+        f"DROPOUT = {hparams['dropout']}\n"
+        f"L2_REG = {hparams['l2_regularizer']}\n"
+        f"LABEL_SMOOTHING = {hparams['label_smoothing']}\n"
+        f"CLASS_WEIGHT = {class_weight_str}\n"
+        f"CONV1D = 128\n"
+        f"DENSE = 64\n"
+    )
+    summary_rows.append({
+        "Skenario Eksperimen"  : key,
+        "Changes"              : changes_str,                                                  # ← BARU
+        "Train Time (s)"       : metrics["duration_train_seconds"],
+        "Best_Train_Epoch"     : epoch_str,                                                    # ← FORMAT BARU "EPOCH (x/y)"
+        "Train_Acc_Peak (%)"   : metrics["best_train_epoch_stats"]["train_acc"],
+        "Train_Loss_at_Peak"   : metrics["best_train_epoch_stats"]["train_loss"],
+        "Val_Acc_at_Peak (%)"  : metrics["best_train_epoch_stats"]["val_acc"],
+        "Val_Loss_at_Peak"     : metrics["best_train_epoch_stats"]["val_loss"],
+        "Overfit_Gap_Loss"     : metrics["best_train_epoch_stats"]["overfit_gap_loss"],
+        "T1_Acc (%)"           : metrics["test_1"]["accuracy"],
+        "T1_Bal_Acc (%)"       : metrics["test_1"]["balanced_accuracy"],
+        "T1_F1_Macro"          : metrics["test_1"]["f1_macro"],                                # ← MACRO AVG
+        "T1_F1_Weighted"       : metrics["test_1"]["f1_weighted"],                             # ← WEIGHTED AVG (opsional)
+        "T1_Loss"              : metrics["test_1"]["loss"],
+        "T1_Latency (ms)"      : metrics["test_1"]["latency"],
+        "T1_FPS"               : metrics["test_1"]["fps"],
+    })
+df_summary = pd.DataFrame(summary_rows)
+# Simpan ke Excel dengan Wrap Text otomatis di kolom "Changes"
+if TEST_TYPE == "SINGLE":
+    excel_path = f"Summary_{PIPELINE_TAG_UJI}_{EXPERIMENT_ID_BASE}_{PIPELINE_TAG}_{POOLING}.xlsx"
+else:
+    excel_path = f"Summary_{PIPELINE_TAG_UJI}_{EXPERIMENT_ID_BASE}_{PIPELINE_TAG}_{MULTI_POOLING}.xlsx"
+with pd.ExcelWriter(excel_path, engine="openpyxl") as writer:
+    df_summary.to_excel(writer, index=False, sheet_name="Results")
+    
+    # Aktifkan Wrap Text di kolom "Changes" agar multiline tampil rapi
+    ws = writer.sheets["Results"]
+    changes_col_idx = df_summary.columns.get_loc("Changes") + 1  # 1-indexed
+    for row in ws.iter_rows(min_row=2, max_row=ws.max_row, min_col=changes_col_idx, max_col=changes_col_idx):
+        for cell in row:
+            cell.alignment = __import__("openpyxl").styles.Alignment(wrap_text=True, vertical="top")
+    
+    # Atur lebar kolom agar mudah dibaca
+    ws.column_dimensions[ws.cell(1, changes_col_idx).column_letter].width = 35
+print(f"✅ BERHASIL: Disimpan di '{excel_path}'")
+print("="*70 + "\nSELESAI.\n" + "="*70)
