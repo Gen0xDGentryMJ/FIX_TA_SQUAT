@@ -1,0 +1,55 @@
+{
+  "experiment_id": "BiLSTM_BT_UJI_3_CLASS_BiLSTM-D64_avg_private_811_manual_EXP-43",
+  "model_name": "Deep Learning BiLSTM",
+  "split_short": "811_manual",
+  "n_class": 3,
+  "pooling": "avg",
+  "target_names": [
+    "Valid",
+    "Lower_Error",
+    "Upper_Error"
+  ],
+  "pkl_path": "FINAL_DATA\\excel\\bilstm_feature_811\\manual_avg\\eval_avg_BiLSTM_BT_UJI_3_CLASS_BiLSTM-D64_avg_private_811_manual_EXP-43.pkl",
+  "keras_path": "saved_best_models\\BiLSTM_811_manual_3C_GAP_EXP-43.keras",
+  "pkl_acc": 75.56,
+  "live_acc": 75.56,
+  "pkl_bal_acc": 65.28,
+  "live_bal_acc": 65.28,
+  "pkl_f1_macro": 0.6833,
+  "live_f1_macro": 0.6833,
+  "exact_match": true,
+  "pkl_cm": [
+    [
+      3,
+      6,
+      0
+    ],
+    [
+      1,
+      23,
+      0
+    ],
+    [
+      1,
+      3,
+      8
+    ]
+  ],
+  "live_cm": [
+    [
+      3,
+      6,
+      0
+    ],
+    [
+      1,
+      23,
+      0
+    ],
+    [
+      1,
+      3,
+      8
+    ]
+  ]
+}

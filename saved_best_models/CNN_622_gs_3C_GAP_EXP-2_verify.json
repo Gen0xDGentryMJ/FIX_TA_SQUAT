@@ -1,0 +1,55 @@
+{
+  "experiment_id": "CNN_BT_UJI_3_CLASS_CNN-D64_avg_private_622_gs_EXP-2",
+  "model_name": "Deep Learning CNN",
+  "split_short": "622_gs",
+  "n_class": 3,
+  "pooling": "avg",
+  "target_names": [
+    "Valid",
+    "Lower_Error",
+    "Upper_Error"
+  ],
+  "pkl_path": "FINAL_DATA\\excel\\cnn_feature_622\\gs_avg\\eval_avg_CNN_BT_UJI_3_CLASS_CNN-D64_avg_private_622_gs_EXP-2.pkl",
+  "keras_path": "saved_best_models\\CNN_622_gs_3C_GAP_EXP-2.keras",
+  "pkl_acc": 60.71,
+  "live_acc": 60.71,
+  "pkl_bal_acc": 53.94,
+  "live_bal_acc": 53.94,
+  "pkl_f1_macro": 0.5209,
+  "live_f1_macro": 0.5209,
+  "exact_match": true,
+  "pkl_cm": [
+    [
+      4,
+      8,
+      6
+    ],
+    [
+      4,
+      35,
+      9
+    ],
+    [
+      0,
+      6,
+      12
+    ]
+  ],
+  "live_cm": [
+    [
+      4,
+      8,
+      6
+    ],
+    [
+      4,
+      35,
+      9
+    ],
+    [
+      0,
+      6,
+      12
+    ]
+  ]
+}

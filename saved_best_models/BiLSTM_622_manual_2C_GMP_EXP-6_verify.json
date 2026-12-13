@@ -1,0 +1,40 @@
+{
+  "experiment_id": "BiLSTM_BT_UJI_2_CLASS_BiLSTM-D64_max_private_622_manual_EXP-6",
+  "model_name": "Deep Learning BiLSTM",
+  "split_short": "622_manual",
+  "n_class": 2,
+  "pooling": "max",
+  "target_names": [
+    "Valid",
+    "Error"
+  ],
+  "pkl_path": "FINAL_DATA\\excel\\bilstm_feature_622\\manual_max\\eval_max_BiLSTM_BT_UJI_2_CLASS_BiLSTM-D64_max_private_622_manual_EXP-6.pkl",
+  "keras_path": "saved_best_models\\BiLSTM_622_manual_2C_GMP_EXP-6.keras",
+  "pkl_acc": 84.52,
+  "live_acc": 84.52,
+  "pkl_bal_acc": 78.03,
+  "live_bal_acc": 78.03,
+  "pkl_f1_macro": 0.7747,
+  "live_f1_macro": 0.7747,
+  "exact_match": true,
+  "pkl_cm": [
+    [
+      12,
+      6
+    ],
+    [
+      7,
+      59
+    ]
+  ],
+  "live_cm": [
+    [
+      12,
+      6
+    ],
+    [
+      7,
+      59
+    ]
+  ]
+}

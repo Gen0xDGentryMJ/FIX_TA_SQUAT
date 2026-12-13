@@ -1,0 +1,55 @@
+{
+  "experiment_id": "Trans_BT_UJI_3_CLASS_Trans-H4-D64_max_private_811_gs_EXP-101",
+  "model_name": "Deep Learning Transformer",
+  "split_short": "811_gs",
+  "n_class": 3,
+  "pooling": "max",
+  "target_names": [
+    "Valid",
+    "Lower_Error",
+    "Upper_Error"
+  ],
+  "pkl_path": "FINAL_DATA\\excel\\transformer_feature_811\\gs_max\\eval_max_Trans_BT_UJI_3_CLASS_Trans-H4-D64_max_private_811_gs_EXP-101.pkl",
+  "keras_path": "saved_best_models\\Transformer_811_gs_3C_GMP_EXP-101.keras",
+  "pkl_acc": 62.22,
+  "live_acc": 62.22,
+  "pkl_bal_acc": 54.17,
+  "live_bal_acc": 54.17,
+  "pkl_f1_macro": 0.4796,
+  "live_f1_macro": 0.4796,
+  "exact_match": true,
+  "pkl_cm": [
+    [
+      6,
+      3,
+      0
+    ],
+    [
+      3,
+      21,
+      0
+    ],
+    [
+      8,
+      3,
+      1
+    ]
+  ],
+  "live_cm": [
+    [
+      6,
+      3,
+      0
+    ],
+    [
+      3,
+      21,
+      0
+    ],
+    [
+      8,
+      3,
+      1
+    ]
+  ]
+}
