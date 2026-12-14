@@ -9,6 +9,10 @@ Contoh penggunaan:
   # 2. Export cepat model terbaik stabil (IsSmooth == Ya):
   python export_best_models.py --scope top48_smooth --mode priority1
 
+  # 2b. Export semua run yang lolos kriteria Bab 5.2.2 (BA>60, tanpa spike, selisih<20):
+  python export_best_models.py --scope lolos_kriteria --list
+  python export_best_models.py --scope lolos_kriteria --ba-min 60 --gap-max 20
+
   # 3. Export bertahap (dibagi per part, otomatis skip .keras yang sudah ada):
   python export_best_models.py --scope smooth_all --total-parts 10 --part 1
   python export_best_models.py --scope all5760 --model CNN --split 811_gs --nclass 2 --pooling GAP
@@ -24,6 +28,8 @@ import pandas as pd
 from squat_utils import (
     SAVED_MODELS_DIR,
     _row_to_summary_record,
+    apply_criteria,
+    build_criteria_passed_dataframe,
     build_top48_dataframe,
     build_top48_smooth_dataframe,
     get_saved_keras_path,
@@ -48,6 +54,17 @@ def _select_scope_df(args) -> pd.DataFrame:
             df = df[df["Priority"] <= 1]
         elif not args.scenario and args.mode == "priority2":
             df = df[df["Priority"] <= 2]
+    elif args.scope == "lolos_kriteria":
+        flagged = apply_criteria(
+            df_all,
+            ba_min=args.ba_min,
+            gap_max=args.gap_max,
+            require_no_underfit=args.no_underfit,
+        )
+        df = build_criteria_passed_dataframe(flagged)
+        if df.empty:
+            print("⚠️ Tidak ada run yang lolos dengan ambang tersebut.")
+            sys.exit(1)
     elif args.scope == "smooth_all":
         sub = df_all[df_all["IsSmooth"] == "Ya"].sort_values(
             ["T1_Acc (%)", "T1_Bal_Acc (%)", "T1_F1_Macro", "Train Time (s)"],
@@ -94,9 +111,9 @@ def main():
     )
     parser.add_argument(
         "--scope",
-        choices=["top48_bal", "top48_smooth", "smooth_all", "all5760"],
+        choices=["top48_bal", "top48_smooth", "smooth_all", "all5760", "lolos_kriteria"],
         default="top48_smooth",
-        help="Pilih cakupan model: top48_bal | top48_smooth (default) | smooth_all (806) | all5760 (5760).",
+        help="Pilih cakupan model: top48_bal | top48_smooth (default) | smooth_all (806) | all5760 (5760) | lolos_kriteria (BA>batas, tanpa spike, selisih<batas).",
     )
     parser.add_argument(
         "--mode",
@@ -109,6 +126,9 @@ def main():
     parser.add_argument("--split", choices=["811_gs", "811_manual", "622_gs", "622_manual"], default=None, help="Filter split.")
     parser.add_argument("--nclass", type=int, choices=[2, 3], default=None, help="Filter jumlah kelas (2/3).")
     parser.add_argument("--pooling", choices=["GAP", "GMP"], default=None, help="Filter pooling (GAP/GMP).")
+    parser.add_argument("--ba-min", type=float, default=60.0, help="Khusus scope lolos_kriteria: BA uji harus > nilai ini (default 60).")
+    parser.add_argument("--gap-max", type=float, default=20.0, help="Khusus scope lolos_kriteria: selisih akurasi harus < nilai ini (default 20).")
+    parser.add_argument("--no-underfit", action="store_true", help="Khusus scope lolos_kriteria: wajib tidak underfit (kriteria ke-4).")
     parser.add_argument("--part", type=int, default=1, help="Nomor part yang dijalankan (mulai dari 1).")
     parser.add_argument("--total-parts", type=int, default=1, help="Bagi target menjadi N part.")
     parser.add_argument("--force", action="store_true", help="Timpa ulang file .keras yang sudah ada.")

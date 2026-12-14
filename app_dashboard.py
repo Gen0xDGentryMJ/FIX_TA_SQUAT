@@ -21,20 +21,30 @@ from squat_utils import (
     CLASSES_3,
     DATASET_DIRS,
     SAVED_MODELS_DIR,
+    apply_criteria,
+    best_per_architecture,
+    build_criteria_passed_dataframe,
     build_top48_dataframe,
     build_top48_smooth_dataframe,
+    compute_gap_best_weights,
+    criteria_funnel,
     extract_video_features_116,
     find_matching_mp4,
     get_all_exported_models_df,
     get_saved_keras_path,
     get_saved_verify_path,
+    history_summary,
     list_respondent_videos,
     load_all_respondent_dataset,
+    live_cross_entropy,
     load_all_runs_df,
     load_pkl,
     load_split_dataset,
+    plot_acc_loss_history,
     plot_confusion_heatmap,
     plot_learning_curve_from_history,
+    plot_live_vs_pkl_bars,
+    plot_per_respondent_accuracy,
     resolve_pkl_path,
     resolve_png_path,
 )
@@ -113,13 +123,249 @@ def list_exported_models(df_top48: pd.DataFrame) -> pd.DataFrame:
     return df
 
 
+@st.cache_data(show_spinner="Menghitung selisih akurasi pada epoch bobot uji (dari riwayat .pkl)...")
+def get_cached_gap_best_weights(scenario_ids: tuple) -> pd.DataFrame:
+    df = get_cached_all_runs()
+    sub = df[df["Scenario_ID"].isin(scenario_ids)]
+    return compute_gap_best_weights(sub)
+
+
+def get_auto_consistency_model(df_all: pd.DataFrame) -> Optional[pd.DataFrame]:
+    """Ambil satu model .keras terbaik dari model yang lolos kriteria default/dashboard."""
+    ba_min = float(st.session_state.get("crit_ba_min", 60.0))
+    gap_max = float(st.session_state.get("crit_gap_max", 20.0))
+    req_no_underfit = bool(st.session_state.get("crit_req_no_underfit", False))
+    gap_col = str(st.session_state.get("crit_gap_col", "Gap_Acc_Last"))
+
+    work = df_all
+    if gap_col == "Gap_Acc_BestW":
+        cand = df_all[
+            (pd.to_numeric(df_all["T1_Bal_Acc (%)"], errors="coerce") > ba_min)
+            & (df_all["IsSpike"] == "Tidak")
+        ]
+        gap_df = get_cached_gap_best_weights(tuple(sorted(cand["Scenario_ID"].tolist())))
+        work = df_all.merge(gap_df[["Scenario_ID", "Gap_Acc_BestW"]], on="Scenario_ID", how="left")
+
+    flagged = apply_criteria(work, ba_min, gap_max, req_no_underfit, gap_col)
+    passed = build_criteria_passed_dataframe(flagged)
+    if passed.empty:
+        return None
+
+    passed = list_exported_models(passed)
+    passed = passed[passed["Keras_Ready"]].copy()
+    if passed.empty:
+        return None
+
+    passed = passed.sort_values(
+        ["T1_Bal_Acc (%)", "T1_Acc (%)", "Gap_Dipakai", "T1_F1_Macro", "Exp_Num"],
+        ascending=[False, False, True, False, True],
+    ).reset_index(drop=True)
+    return passed.iloc[[0]]
+
+
+def _plot_funnel_chart(funnel_df: pd.DataFrame):
+    """Batang bertahap per arsitektur. Nilai 0 tetap diberi label agar tidak tampak sebagai data hilang."""
+    stages = [c for c in funnel_df.columns if c not in ("Arsitektur", "Total run")]
+    arch_rows = funnel_df[funnel_df["Arsitektur"] != "Total"]
+    colors = {"CNN": "#4C78A8", "BiLSTM": "#F58518", "Transformer": "#54A24B"}
+    fig, ax = plt.subplots(figsize=(10, 4.2))
+    n = len(arch_rows)
+    w = 0.8 / max(n, 1)
+    x = np.arange(len(stages))
+    for i, (_, r) in enumerate(arch_rows.iterrows()):
+        vals = [int(r[s]) for s in stages]
+        xs = x + (i - (n - 1) / 2) * w
+        ax.bar(xs, vals, w, label=r["Arsitektur"], color=colors.get(r["Arsitektur"], "gray"))
+        for xi, v in zip(xs, vals):
+            ax.text(xi, v + max(vals + [1]) * 0.01, str(v), ha="center", fontsize=8.5)
+    ax.set_xticks(x)
+    ax.set_xticklabels(stages, fontsize=9)
+    ax.set_ylabel("Jumlah run")
+    ax.set_title("Corong Penyaringan Kriteria per Arsitektur", fontsize=10.5, fontweight="bold")
+    ax.grid(axis="y", linestyle="--", alpha=0.45)
+    ax.legend(frameon=False)
+    fig.tight_layout()
+    return fig
+
+
+def render_criteria_tab(df_all: pd.DataFrame, cmap_choice: str, normalize_cm: bool) -> None:
+    """Tab: model yang lolos kriteria evaluasi (Bab 5.2.2) + inspeksi grafik akurasi/loss & heatmap."""
+    st.subheader("✅ Model yang Lolos Kriteria Evaluasi (Bab 5.2.2)")
+    st.caption(
+        "Penyaringan post-hoc terhadap seluruh run: BA uji di atas batas, kurva smooth (tanpa spike), "
+        "dan selisih akurasi latih–validasi di bawah batas."
+    )
+
+    c1, c2, c3, c4 = st.columns([1, 1, 1.3, 1.8])
+    ba_min = c1.number_input("BA uji harus > (%)", 0.0, 100.0, 60.0, 1.0)
+    gap_max = c2.number_input("Selisih akurasi harus < (poin)", 0.0, 100.0, 20.0, 1.0)
+    req_no_underfit = c3.checkbox("Wajib tidak underfit (kriteria ke-4, opsional)", value=False)
+    gap_mode = c4.radio(
+        "Definisi selisih akurasi:",
+        [
+            "Epoch terakhir (Gap_Acc_Last, default Excel)",
+            "Epoch bobot yang diuji (val loss terendah)",
+        ],
+        index=0,
+    )
+    use_bestw = gap_mode.startswith("Epoch bobot")
+
+    work = df_all
+    gap_col = "Gap_Acc_Last"
+    if use_bestw:
+        ba_num = pd.to_numeric(df_all["T1_Bal_Acc (%)"], errors="coerce")
+        cand = df_all[(ba_num > ba_min) & (df_all["IsSpike"] == "Tidak")]
+        gap_df = get_cached_gap_best_weights(tuple(sorted(cand["Scenario_ID"].tolist())))
+        work = df_all.merge(gap_df[["Scenario_ID", "Gap_Acc_BestW"]], on="Scenario_ID", how="left")
+        gap_col = "Gap_Acc_BestW"
+        st.info(
+            f"Selisih dihitung ulang dari riwayat `.pkl` pada epoch val loss terendah untuk {len(cand)} run "
+            "yang sudah lolos BA dan tanpa spike. Run lain tidak diperiksa karena sudah gugur pada kriteria lain."
+        )
+
+    st.session_state["crit_ba_min"] = float(ba_min)
+    st.session_state["crit_gap_max"] = float(gap_max)
+    st.session_state["crit_req_no_underfit"] = bool(req_no_underfit)
+    st.session_state["crit_gap_col"] = gap_col
+
+    flagged = apply_criteria(work, ba_min, gap_max, req_no_underfit, gap_col)
+    indiv, funnel = criteria_funnel(flagged, req_no_underfit)
+    passed = build_criteria_passed_dataframe(flagged)
+
+    k1, k2, k3, k4 = st.columns(4)
+    total_pass = int(flagged["Lolos_Semua"].sum())
+    k1.metric("Run lolos semua kriteria", f"{total_pass} / {len(flagged):,}", f"{100.0 * total_pass / len(flagged):.2f}%")
+    for kcol, arch in zip((k2, k3, k4), ("CNN", "BiLSTM", "Transformer")):
+        sub = flagged[flagged["Model"] == arch]
+        n_ok = int(sub["Lolos_Semua"].sum())
+        kcol.metric(f"{arch} lolos", f"{n_ok} / {len(sub):,}", f"{100.0 * n_ok / max(len(sub), 1):.2f}%")
+
+    tb1, tb2 = st.columns([1.1, 1.0])
+    with tb1:
+        st.markdown("#### Kelulusan tiap kriteria (berdiri sendiri)")
+        st.dataframe(indiv, width="stretch", hide_index=True)
+        st.markdown("#### Corong bertahap")
+        st.dataframe(funnel, width="stretch", hide_index=True)
+    with tb2:
+        fig_f = _plot_funnel_chart(funnel)
+        st.pyplot(fig_f)
+        plt.close(fig_f)
+        st.caption("Label 0 ditampilkan eksplisit: tahap itu memang tidak diloloskan oleh satu pun run.")
+
+    if passed.empty:
+        st.warning("Tidak ada run yang lolos dengan pengaturan kriteria saat ini.")
+        return
+
+    passed = list_exported_models(passed)
+
+    st.markdown("#### 🏆 Model terpilih per arsitektur")
+    st.caption("Aturan pemilihan: BA tertinggi, lalu accuracy tertinggi, lalu selisih akurasi terkecil.")
+    best_df = best_per_architecture(passed)
+    cols = st.columns(max(len(best_df), 1))
+    for col, (_, b) in zip(cols, best_df.iterrows()):
+        col.metric(
+            f"{b['Arsitektur']} — EXP-{int(b['Exp_Num'])}",
+            f"BA {b['T1_Bal_Acc (%)']:.2f}%",
+            f"Acc {b['T1_Acc (%)']:.2f}% | selisih {b['Gap_Dipakai']:.2f}",
+        )
+        col.caption(
+            f"`{b['Scenario_ID']}`  \n"
+            f"batch {int(b['BATCH_SIZE'])}, lr {b['LEARNING_RATE']:g}, dropout {b['DROPOUT']:g}, L2 {b['L2_REG']:g}  \n"
+            f"Seri pada BA yang sama: {int(b['Jumlah_Seri_BA'])} run | .keras: {'siap' if b['Keras_Ready'] else 'belum'}"
+        )
+
+    st.markdown(f"#### Daftar {len(passed)} run yang lolos")
+    f1, f2, f3, f4 = st.columns(4)
+    sel_a = f1.multiselect("Arsitektur", sorted(passed["Arsitektur"].unique()), default=sorted(passed["Arsitektur"].unique()), key="crit_arch")
+    sel_s = f2.multiselect("Split", sorted(passed["Split"].unique()), default=sorted(passed["Split"].unique()), key="crit_split")
+    sel_k = f3.multiselect("Kelas", sorted(passed["Kelas"].unique()), default=sorted(passed["Kelas"].unique()), key="crit_cls")
+    sel_p = f4.multiselect("Pooling", sorted(passed["Pooling"].unique()), default=sorted(passed["Pooling"].unique()), key="crit_pool")
+    view = passed[
+        passed["Arsitektur"].isin(sel_a)
+        & passed["Split"].isin(sel_s)
+        & passed["Kelas"].isin(sel_k)
+        & passed["Pooling"].isin(sel_p)
+    ]
+    show_cols = [
+        "Rank_Arsitektur", "Arsitektur", "Split", "Kelas", "Pooling", "Exp_Num",
+        "T1_Bal_Acc (%)", "T1_Acc (%)", "T1_F1_Macro", "Gap_Dipakai", "Gap_Acc_Last",
+        "IsUnderfit", "Jumlah_Seri_BA", "BATCH_SIZE", "LEARNING_RATE", "DROPOUT", "L2_REG", "Keras_Ready",
+    ]
+    st.dataframe(view[show_cols], width="stretch", height=360)
+    st.download_button(
+        "⬇️ Download Daftar Run Lolos (.csv)",
+        data=view[show_cols].to_csv(index=False).encode("utf-8"),
+        file_name="run_lolos_kriteria.csv",
+        mime="text/csv",
+    )
+    n_not_ready = int((~passed["Keras_Ready"]).sum())
+    if n_not_ready:
+        st.info(
+            f"{n_not_ready} dari {len(passed)} run lolos belum memiliki file `.keras`. Export dengan:\n\n"
+            f"```bash\npython export_best_models.py --scope lolos_kriteria --ba-min {ba_min:g} --gap-max {gap_max:g}"
+            f"{' --no-underfit' if req_no_underfit else ''}\n```"
+        )
+
+    st.markdown("#### 🔎 Inspeksi satu run lolos")
+    options = view["Scenario_ID"].tolist()
+    if not options:
+        st.info("Tidak ada run pada filter saat ini.")
+        return
+    sid = st.selectbox(
+        "Pilih run lolos:",
+        options,
+        format_func=lambda s: (
+            f"{s} | BA {view[view['Scenario_ID']==s]['T1_Bal_Acc (%)'].iloc[0]:.2f}% | "
+            f"selisih {view[view['Scenario_ID']==s]['Gap_Dipakai'].iloc[0]:.2f}"
+        ),
+        key="crit_inspect_sid",
+    )
+    row = view[view["Scenario_ID"] == sid].iloc[0]
+    if not row["pkl_path"] or not os.path.isfile(row["pkl_path"]):
+        st.error("File .pkl run ini tidak ditemukan.")
+        return
+    payload = load_pkl(row["pkl_path"])
+    n_cls = int(row["Kelas"])
+    hist = payload["data"]["training_history"]
+    hs = history_summary(hist, n_class=n_cls)
+
+    fig_h = plot_acc_loss_history(hist, sid, n_class=n_cls)
+    st.pyplot(fig_h)
+    plt.close(fig_h)
+
+    h1, h2, h3, h4 = st.columns(4)
+    h1.metric("Epoch bobot uji (val loss min)", f"{hs['epoch_val_loss_min']} / {hs['total_epochs']}", f"Akurasi latih puncak: epoch {hs['epoch_peak_train_acc']}")
+    h2.metric("Selisih akurasi @ bobot uji", f"{hs['gap_acc_bestw']:.2f} poin", f"Epoch terakhir: {hs['gap_acc_last']:.2f}")
+    h3.metric("Penurunan val loss", f"{hs['val_loss_drop_pct']:.1f}%", "epoch 1 → minimum")
+    h4.metric("Val loss akhir / loss acak", f"{hs['val_loss_last_rel_chance']:.2f}×", f"Latih: {hs['train_loss_last_rel_chance']:.2f}×")
+    st.caption(
+        "Nilai mendekati 1,00× berarti loss hampir sama dengan tebakan acak (ln K): kurva boleh *smooth* "
+        "tetapi model belum benar-benar belajar."
+    )
+
+    cm_arr = payload["data"]["test_1_results"]["confusion_matrix"]
+    fig_cm = plot_confusion_heatmap(
+        cm_arr,
+        CLASSES_2 if n_cls == 2 else CLASSES_3,
+        f"Confusion Matrix (PKL) — {sid}",
+        cmap=cmap_choice,
+        normalize=normalize_cm,
+    )
+    st.pyplot(fig_cm)
+    plt.close(fig_cm)
+
+    if st.button("🧪 Pilih untuk Uji Konsistensi (.keras)", key="crit_pick_btn"):
+        st.session_state["tab3_preselect_sid"] = sid
+        st.success("Model dipilih. Buka tab **🧪 Uji Konsistensi Testing** (harus sudah di-export ke `.keras`).")
+
+
 # ==============================================================================
 # MAIN APP
 # ==============================================================================
 def main():
     st.title("🏋️ Dashboard Evaluasi & Implementasi Klasifikasi Squat")
     st.caption(
-        "Pembuktian konsistensi hasil testing Bab 5, eksplorasi 48 skenario (5.760 PKL) & heatmap, "
+        "Pembuktian konsistensi hasil testing, eksplorasi 48 skenario (5.760 PKL) & heatmap, "
         "serta demo klasifikasi video responden baru."
     )
 
@@ -144,7 +390,6 @@ def main():
         df_top48 = list_exported_models(get_cached_top48_smooth() if use_smooth_mode else get_cached_top48_bal())
 
         st.metric("Total .keras Siap Live", f"{len(all_exported_df)} model")
-        st.metric("Top-48 Siap Live", f"{int(df_top48['Keras_Ready'].sum())} / {len(df_top48)}")
         st.metric("Total Eksperimen PKL", f"{len(df_all):,}")
 
         normalize_cm = st.toggle("Tampilkan % Recall pada Heatmap CM", value=True)
@@ -182,9 +427,10 @@ def main():
                 "`python export_best_models.py --scope top48_smooth --mode priority1`"
             )
 
-    tab1, tab2, tab3, tab4 = st.tabs(
+    tab1, tab_pass, tab2, tab3, tab4 = st.tabs(
         [
             "📊 Top-1 48 Skenario",
+            "✅ Model Lolos Kriteria",
             "🔍 Explorer 5.760 PKL & Heatmap",
             "🧪 Uji Konsistensi Testing",
             "🎥 Demo Video Responden Baru",
@@ -270,7 +516,7 @@ def main():
             "T1_Latency (ms)", "T1_FPS", "Train_Time (s)",
             "BATCH_SIZE", "LEARNING_RATE", "DROPOUT", "L2_REG", "Keras_Ready",
         ]
-        st.dataframe(filtered_48[display_cols], use_container_width=True, height=440)
+        st.dataframe(filtered_48[display_cols], width="stretch", height=440)
 
         csv_bytes = filtered_48[display_cols].to_csv(index=False).encode("utf-8")
         st.download_button(
@@ -301,6 +547,12 @@ def main():
             plt.close(fig_bar)
 
     # ==========================================================================
+    # TAB BARU: MODEL YANG LOLOS KRITERIA (BAB 5.2.2)
+    # ==========================================================================
+    with tab_pass:
+        render_criteria_tab(df_all, cmap_choice, normalize_cm)
+
+    # ==========================================================================
     # TAB 2: EXPLORER 5.760 PKL, GRAFIK LEARNING CURVE & HEATMAP COMPARISON
     # ==========================================================================
     with tab2:
@@ -308,7 +560,10 @@ def main():
 
         source_mode = st.radio(
             "Sumber Pemilihan PKL:",
-            ["Dari 48 Top-1 Skenario (Cepat)", "Dari Seluruh 5.760 File PKL"],
+            [
+                # "Dari 48 Top-1 Skenario (Cepat)", 
+                "Dari Seluruh 5.760 File PKL"
+            ],
             horizontal=True,
         )
 
@@ -364,7 +619,7 @@ def main():
                             "IsSpike", "IsOverfit", "IsUnderfit", "IsSmooth", "Train Time (s)", "Changes",
                         ]
                     ],
-                    use_container_width=True,
+                    width="stretch",
                     height=300,
                 )
 
@@ -482,7 +737,7 @@ def main():
         with col_lc:
             st.markdown("#### Grafik Learning Curve")
             if sel_png:
-                st.image(sel_png, caption=f"Cached PNG: {os.path.basename(sel_png)}", use_container_width=True)
+                st.image(sel_png, caption=f"Cached PNG: {os.path.basename(sel_png)}", width="stretch")
             else:
                 st.info("PNG belum ada di `png_cache` — menampilkan plot langsung dari `training_history` PKL.")
                 fig_lc = plot_learning_curve_from_history(
@@ -509,27 +764,25 @@ def main():
     with tab3:
         st.subheader("Pembuktian Konsistensi Model Terbaik pada Responden Testing")
 
-        ready_models = all_exported_df.copy()
-        if not ready_models.empty:
-            sort_cols_3 = ["IsSmooth", "T1_Acc (%)", "T1_Bal_Acc (%)"] if use_smooth_mode else ["T1_Bal_Acc (%)", "T1_Acc (%)"]
-            ready_models = ready_models.sort_values(sort_cols_3, ascending=False).reset_index(drop=True)
-        if ready_models.empty:
+        ready_models = get_auto_consistency_model(df_all)
+        if ready_models is None:
             st.warning(
-                "Belum ada model `.keras` yang di-export di folder `saved_best_models/`. "
-                "Jalankan terlebih dahulu di terminal env `mediapipe311`:\n\n"
-                "```bash\npython export_best_models.py --scope top48_smooth --mode priority1\n```"
+                "Belum ada model `.keras` dari hasil kriteria yang siap diuji. "
+                "Periksa pengaturan kriteria pada tab **Model Lolos Kriteria** atau export model yang lolos."
             )
         else:
-            sel_sid_live = st.selectbox(
-                "Pilih Model Terbaik (.keras) yang Akan Diuji:",
-                ready_models["Scenario_ID"].tolist(),
-                format_func=lambda s: (
-                    f"{s} (IsSmooth: {ready_models[ready_models['Scenario_ID']==s]['IsSmooth'].iloc[0]} | "
-                    f"Acc: {ready_models[ready_models['Scenario_ID']==s]['T1_Acc (%)'].iloc[0]:.2f}% | "
-                    f"Bal Acc: {ready_models[ready_models['Scenario_ID']==s]['T1_Bal_Acc (%)'].iloc[0]:.2f}%)"
-                ),
+            model_row = ready_models.iloc[0]
+            sel_sid_live = str(model_row["Scenario_ID"])
+            st.success(
+                f"Model terpilih otomatis: **{sel_sid_live}** "
+                f"(BA {model_row['T1_Bal_Acc (%)']:.2f}% | "
+                f"Acc {model_row['T1_Acc (%)']:.2f}% | "
+                f"F1 {model_row['T1_F1_Macro']:.4f})"
             )
-            model_row = ready_models[ready_models["Scenario_ID"] == sel_sid_live].iloc[0]
+            st.caption(
+                "Pemilihan berasal dari model yang lolos kriteria; "
+                "urutan: Balanced Accuracy tertinggi, Accuracy tertinggi, lalu selisih akurasi terkecil."
+            )
             m_nclass = int(model_row["Kelas"])
             m_split = model_row["Split"]
             target_names = CLASSES_2 if m_nclass == 2 else CLASSES_3
@@ -649,7 +902,7 @@ def main():
 
                 st.success(f"Inferensi selesai pada **{len(y_eval)} sampel** ({chosen_label}).")
 
-                k1, k2, k3, k4 = st.columns(4)
+                k1, k2, k3, k4, k5 = st.columns(5)
                 k1.metric(
                     "Live Test Accuracy",
                     f"{live_acc:.2f}%",
@@ -662,6 +915,19 @@ def main():
                 )
                 k3.metric("Live F1 Macro", f"{live_f1:.4f}", f"Acuan PKL: {pkl_m['f1_macro']:.4f}" if is_exact_full_ref else None)
                 k4.metric("Prediksi Benar", f"{int(np.sum(y_pred == y_eval))} / {len(y_eval)}")
+
+                # Live loss = cross-entropy (label smoothing dari manifest) + penalti regularisasi bila tersedia
+                _ls = float(pkl_payload["manifest"]["hyperparameters"].get("label_smoothing", 0.0))
+                live_loss = live_cross_entropy(y_prob, y_eval, m_nclass, _ls)
+                try:
+                    live_loss += float(sum(float(_l) for _l in keras_model.losses))
+                except Exception:
+                    pass
+                k5.metric(
+                    "Live Test Loss",
+                    f"{live_loss:.4f}",
+                    f"Acuan PKL: {float(pkl_m['loss']):.4f}" if is_exact_full_ref else None,
+                )
 
                 # Side-by-side Confusion Matrix: Live vs Acuan PKL
                 hm_l, hm_r = st.columns(2)
@@ -685,6 +951,46 @@ def main():
                     )
                     st.pyplot(fig_r)
                     plt.close(fig_r)
+
+                # Grafik Akurasi & Loss (riwayat pelatihan model terpilih) + metrik live
+                st.markdown("#### 📈 Grafik Akurasi & Loss Model")
+                hist_t3 = pkl_payload["data"]["training_history"]
+                hsum_t3 = history_summary(hist_t3, n_class=m_nclass)
+                fig_hist = plot_acc_loss_history(hist_t3, sel_sid_live, n_class=m_nclass)
+                st.pyplot(fig_hist)
+                plt.close(fig_hist)
+                st.caption(
+                    "Kurva akurasi dan loss berasal dari `training_history` pada `.pkl` model yang sama. "
+                    "Inferensi `.keras` hanya menghasilkan prediksi, bukan nilai per epoch."
+                )
+                g1, g2, g3, g4 = st.columns(4)
+                g1.metric("Epoch bobot uji (val loss min)", f"{hsum_t3['epoch_val_loss_min']} / {hsum_t3['total_epochs']}")
+                g2.metric("Selisih akurasi @ bobot uji", f"{hsum_t3['gap_acc_bestw']:.2f} poin", f"Epoch terakhir: {hsum_t3['gap_acc_last']:.2f}")
+                g3.metric("Penurunan val loss", f"{hsum_t3['val_loss_drop_pct']:.1f}%", "epoch 1 → minimum")
+                g4.metric("Val loss akhir / loss acak", f"{hsum_t3['val_loss_last_rel_chance']:.2f}×")
+
+                bar_l, bar_r = st.columns(2)
+                with bar_l:
+                    live_vals = {"Accuracy": live_acc, "Balanced Acc": live_bal, "F1 Macro (×100)": live_f1 * 100.0}
+                    ref_vals = (
+                        {
+                            "Accuracy": float(pkl_m["accuracy"]),
+                            "Balanced Acc": float(pkl_m["balanced_accuracy"]),
+                            "F1 Macro (×100)": float(pkl_m["f1_macro"]) * 100.0,
+                        }
+                        if is_exact_full_ref
+                        else None
+                    )
+                    fig_b = plot_live_vs_pkl_bars(live_vals, ref_vals)
+                    st.pyplot(fig_b)
+                    plt.close(fig_b)
+                with bar_r:
+                    if len(np.unique(subj_eval)) > 1:
+                        fig_r2 = plot_per_respondent_accuracy(subj_eval, y_eval, y_pred)
+                        st.pyplot(fig_r2)
+                        plt.close(fig_r2)
+                    else:
+                        st.info("Grafik akurasi per responden tampil bila memilih lebih dari satu responden.")
 
                 # Classification report text
                 with st.expander("📋 Classification Report Detail (Live)"):
@@ -711,7 +1017,7 @@ def main():
                     )
                 df_samples = pd.DataFrame(sample_rows)
                 st.session_state["last_tab3_samples"] = df_samples
-                st.dataframe(df_samples, use_container_width=True, height=380)
+                st.dataframe(df_samples, width="stretch", height=380)
 
             # Optional quick video preview from last run
             if "last_tab3_samples" in st.session_state and not st.session_state["last_tab3_samples"].empty:
@@ -735,8 +1041,9 @@ def main():
     with tab4:
         st.subheader("Demo Klasifikasi Gerakan Squat — Video / Responden Baru")
         st.caption(
-            "Ekstraksi pose menggunakan standar identik preprocessing skripsi: "
-            "Symmetric Crop 20% → Auto-Flip Kiri → MediaPipe Pose → Mid-Hip Norm → 116 Fitur × 130 Frame."
+            # "Ekstraksi pose menggunakan standar identik preprocessing skripsi: "
+            # "Symmetric Crop 20% → Auto-Flip Kiri → MediaPipe Pose → Mid-Hip Norm → 116 Fitur × 130 Frame."
+            ""
         )
 
         sort_cols_4 = ["IsSmooth", "T1_Acc (%)", "T1_Bal_Acc (%)"] if use_smooth_mode else ["T1_Bal_Acc (%)", "T1_Acc (%)"]
@@ -888,7 +1195,7 @@ def main():
                     )
 
             with vcol2:
-                if st.button("🚀 Ekstrak Pose & Prediksi Gerakan", type="primary", use_container_width=True):
+                if st.button("🚀 Ekstrak Pose & Prediksi Gerakan", type="primary", width="stretch"):
                     try:
                         with st.spinner("Mengekstrak keypoint MediaPipe Pose (116 fitur × 130 frame)..."):
                             seq_130_116, proc_info = extract_video_features_116(video_to_run)

@@ -383,6 +383,207 @@ def get_all_exported_models_df(all_runs_df: Optional[pd.DataFrame] = None) -> pd
 
 
 # ==============================================================================
+# KRITERIA KELOLOSAN MODEL (BAB 5.2.2)
+# ==============================================================================
+DEFAULT_BA_MIN = 60.0
+DEFAULT_GAP_MAX = 20.0
+ARCH_ORDER = ["CNN", "BiLSTM", "Transformer"]
+
+
+def apply_criteria(
+    all_runs_df: pd.DataFrame,
+    ba_min: float = DEFAULT_BA_MIN,
+    gap_max: float = DEFAULT_GAP_MAX,
+    require_no_underfit: bool = False,
+    gap_col: str = "Gap_Acc_Last",
+) -> pd.DataFrame:
+    """Tandai tiap run terhadap kriteria Bab 5.2.2.
+
+    Kriteria: (1) BA uji > ba_min, (2) kurva smooth = tidak ada spike,
+    (3) selisih akurasi latih-validasi < gap_max. Kriteria ke-4 (tidak underfit)
+    bersifat opsional. ``gap_col`` memilih definisi selisih akurasi
+    (default: epoch terakhir, kolom ``Gap_Acc_Last``).
+    """
+    df = all_runs_df.copy()
+    ba = pd.to_numeric(df["T1_Bal_Acc (%)"], errors="coerce")
+    gap = pd.to_numeric(df[gap_col], errors="coerce")
+    df["Gap_Dipakai"] = gap
+    df["Lolos_BA"] = ba > ba_min
+    df["Lolos_Smooth"] = df["IsSpike"] == "Tidak"
+    df["Lolos_Gap"] = gap < gap_max
+    df["Lolos_NoUnderfit"] = df["IsUnderfit"] == "Tidak"
+    ok = df["Lolos_BA"] & df["Lolos_Smooth"] & df["Lolos_Gap"]
+    if require_no_underfit:
+        ok = ok & df["Lolos_NoUnderfit"]
+    df["Lolos_Semua"] = ok
+    return df
+
+
+def criteria_funnel(
+    flagged_df: pd.DataFrame, require_no_underfit: bool = False
+) -> Tuple[pd.DataFrame, pd.DataFrame]:
+    """Ringkasan kelolosan: (1) per kriteria berdiri sendiri, (2) corong bertahap."""
+    present = set(flagged_df["Model"].unique())
+    groups = [a for a in ARCH_ORDER if a in present] + ["Total"]
+    rows_ind, rows_fun = [], []
+    for name in groups:
+        sub = flagged_df if name == "Total" else flagged_df[flagged_df["Model"] == name]
+        n = len(sub)
+        n_all = int(sub["Lolos_Semua"].sum())
+        rows_ind.append(
+            {
+                "Arsitektur": name,
+                "Total run": n,
+                "BA lolos": int(sub["Lolos_BA"].sum()),
+                "Gap lolos": int(sub["Lolos_Gap"].sum()),
+                "Smooth lolos": int(sub["Lolos_Smooth"].sum()),
+                "Gap + Smooth": int((sub["Lolos_Gap"] & sub["Lolos_Smooth"]).sum()),
+                "Semua kriteria": n_all,
+                "% Semua": round(100.0 * n_all / n, 2) if n else 0.0,
+            }
+        )
+        s1 = sub["Lolos_BA"]
+        s2 = s1 & sub["Lolos_Smooth"]
+        s3 = s2 & sub["Lolos_Gap"]
+        fun = {
+            "Arsitektur": name,
+            "Total run": n,
+            "1. BA > batas": int(s1.sum()),
+            "2. + tanpa spike": int(s2.sum()),
+            "3. + selisih < batas": int(s3.sum()),
+        }
+        if require_no_underfit:
+            fun["4. + tidak underfit"] = int((s3 & sub["Lolos_NoUnderfit"]).sum())
+        rows_fun.append(fun)
+    return pd.DataFrame(rows_ind), pd.DataFrame(rows_fun)
+
+
+def build_criteria_passed_dataframe(flagged_df: pd.DataFrame) -> pd.DataFrame:
+    """Daftar run yang lolos semua kriteria + peringkat per arsitektur.
+
+    Urutan: BA tertinggi, lalu accuracy tertinggi, lalu selisih akurasi terkecil.
+    ``Rank_Arsitektur == 1`` adalah model terpilih tiap arsitektur.
+    """
+    passed = flagged_df[flagged_df["Lolos_Semua"]]
+    if passed.empty:
+        return pd.DataFrame()
+    records = []
+    for _, row in passed.iterrows():
+        rec = _row_to_summary_record(row, priority=1)
+        rec["Gap_Dipakai"] = float(row["Gap_Dipakai"])
+        rec["Lolos_NoUnderfit"] = bool(row["Lolos_NoUnderfit"])
+        records.append(rec)
+    out = pd.DataFrame(records)
+    out["_ba_r"] = out["T1_Bal_Acc (%)"].round(2)
+    out = out.sort_values(
+        ["Arsitektur", "_ba_r", "T1_Acc (%)", "Gap_Dipakai", "Exp_Num"],
+        ascending=[True, False, False, True, True],
+    ).reset_index(drop=True)
+    out["Rank_Arsitektur"] = out.groupby("Arsitektur").cumcount() + 1
+    out["Jumlah_Seri_BA"] = out.groupby(["Arsitektur", "_ba_r"])["Scenario_ID"].transform("count")
+    return out.drop(columns="_ba_r")
+
+
+def best_per_architecture(passed_df: pd.DataFrame) -> pd.DataFrame:
+    """Ambil model terpilih (peringkat 1) untuk tiap arsitektur."""
+    if passed_df is None or passed_df.empty:
+        return pd.DataFrame()
+    best = passed_df[passed_df["Rank_Arsitektur"] == 1].copy()
+    best["_o"] = best["Arsitektur"].map({a: i for i, a in enumerate(ARCH_ORDER)})
+    return best.sort_values("_o").drop(columns="_o").reset_index(drop=True)
+
+
+def history_summary(history: Dict[str, List[float]], n_class: Optional[int] = None) -> Dict[str, Any]:
+    """Ringkas riwayat pelatihan: epoch bobot uji (val loss min), selisih akurasi, indikator belajar.
+
+    EarlyStopping(restore_best_weights) memulihkan bobot pada epoch ber-val_loss terendah,
+    sehingga epoch inilah yang menghasilkan metrik uji. Epoch akurasi latih puncak berbeda.
+    """
+    acc = np.asarray(history.get("accuracy", []), dtype=float)
+    vacc = np.asarray(history.get("val_accuracy", []), dtype=float)
+    loss = np.asarray(history.get("loss", []), dtype=float)
+    vloss = np.asarray(history.get("val_loss", []), dtype=float)
+    n = len(loss)
+    if n == 0:
+        return {}
+    scale = 100.0 if max(np.nanmax(acc), np.nanmax(vacc)) <= 1.5 else 1.0
+    acc, vacc = acc * scale, vacc * scale
+    bi = int(np.argmin(vloss))
+    pi = int(np.argmax(acc))
+    out: Dict[str, Any] = {
+        "total_epochs": n,
+        "epoch_val_loss_min": bi + 1,
+        "epoch_peak_train_acc": pi + 1,
+        "train_acc_bestw": float(acc[bi]),
+        "val_acc_bestw": float(vacc[bi]),
+        "gap_acc_bestw": float(acc[bi] - vacc[bi]),
+        "train_loss_bestw": float(loss[bi]),
+        "val_loss_bestw": float(vloss[bi]),
+        "gap_loss_bestw": float(vloss[bi] - loss[bi]),
+        "train_acc_last": float(acc[-1]),
+        "val_acc_last": float(vacc[-1]),
+        "gap_acc_last": float(acc[-1] - vacc[-1]),
+        "val_loss_first": float(vloss[0]),
+        "val_loss_last": float(vloss[-1]),
+        "val_loss_drop_pct": float(100.0 * (vloss[0] - vloss[bi]) / vloss[0]) if vloss[0] else 0.0,
+        "train_loss_drop_pct": float(100.0 * (loss[0] - loss[-1]) / loss[0]) if loss[0] else 0.0,
+    }
+    if n_class:
+        chance = float(np.log(n_class))
+        out["chance_loss"] = chance
+        out["val_loss_last_rel_chance"] = float(vloss[-1] / chance)
+        out["train_loss_last_rel_chance"] = float(loss[-1] / chance)
+    return out
+
+
+def compute_gap_best_weights(runs_df: pd.DataFrame) -> pd.DataFrame:
+    """Hitung selisih akurasi pada epoch bobot uji (val loss min) dari riwayat di .pkl.
+
+    Hanya dipanggil untuk subset kecil (mis. run yang sudah lolos BA dan tanpa spike).
+    """
+    recs = []
+    for _, r in runs_df.iterrows():
+        rec = {
+            "Scenario_ID": r["Scenario_ID"],
+            "Epoch_ValLossMin": np.nan,
+            "Total_Epoch": np.nan,
+            "Train_Acc_BestW": np.nan,
+            "Val_Acc_BestW": np.nan,
+            "Gap_Acc_BestW": np.nan,
+            "Gap_Loss_BestW": np.nan,
+        }
+        try:
+            pkl_path = resolve_pkl_path(
+                r["Model"], r["Split_Short"], int(r["N_Class"]), r["Pooling"], int(r["Exp_Num"])
+            )
+            s = history_summary(load_pkl(pkl_path)["data"]["training_history"])
+            rec.update(
+                {
+                    "Epoch_ValLossMin": s["epoch_val_loss_min"],
+                    "Total_Epoch": s["total_epochs"],
+                    "Train_Acc_BestW": s["train_acc_bestw"],
+                    "Val_Acc_BestW": s["val_acc_bestw"],
+                    "Gap_Acc_BestW": s["gap_acc_bestw"],
+                    "Gap_Loss_BestW": s["gap_loss_bestw"],
+                }
+            )
+        except Exception:
+            pass
+        recs.append(rec)
+    return pd.DataFrame(recs)
+
+
+def live_cross_entropy(
+    y_prob: np.ndarray, y_true: np.ndarray, n_class: int, label_smoothing: float = 0.0
+) -> float:
+    """Cross-entropy kategorikal (dengan label smoothing) dari probabilitas hasil inferensi live."""
+    p = np.clip(np.asarray(y_prob, dtype=float), 1e-7, 1.0)
+    onehot = np.eye(n_class)[np.asarray(y_true, dtype=int)]
+    smoothed = onehot * (1.0 - label_smoothing) + label_smoothing / n_class
+    return float(np.mean(-np.sum(smoothed * np.log(p), axis=1)))
+
+
+# ==============================================================================
 # DATASET LOADING & SPLITTING (100% IDENTICAL TO NOTEBOOK CELL 4)
 # ==============================================================================
 def fix_sequence_length(sequence: np.ndarray, target_frames: int = TARGET_FRAMES) -> np.ndarray:
@@ -890,5 +1091,111 @@ def plot_confusion_heatmap(
     ax.set_title(title, fontsize=10.5, fontweight="bold", pad=10)
     ax.set_xlabel("Prediksi Model")
     ax.set_ylabel("Label Aktual")
+    fig.tight_layout()
+    return fig
+
+
+def plot_acc_loss_history(
+    history: Dict[str, List[float]],
+    title: str,
+    n_class: Optional[int] = None,
+):
+    """Grafik akurasi (%) dan loss latih vs validasi, dengan penanda epoch bobot uji.
+
+    Garis vertikal = epoch val loss terendah (bobot yang di-restore EarlyStopping dan dipakai uji).
+    Garis putus abu-abu pada panel loss = loss acak ln(K) bila ``n_class`` diberikan.
+    """
+    s = history_summary(history, n_class)
+    if not s:
+        fig, ax = plt.subplots(figsize=(6, 2))
+        ax.text(0.5, 0.5, "Riwayat pelatihan kosong", ha="center", va="center")
+        ax.axis("off")
+        return fig
+    acc = np.asarray(history["accuracy"], dtype=float)
+    vacc = np.asarray(history["val_accuracy"], dtype=float)
+    scale = 100.0 if max(acc.max(), vacc.max()) <= 1.5 else 1.0
+    acc, vacc = acc * scale, vacc * scale
+    loss = np.asarray(history["loss"], dtype=float)
+    vloss = np.asarray(history["val_loss"], dtype=float)
+    ep = np.arange(1, len(loss) + 1)
+    be = s["epoch_val_loss_min"]
+
+    fig, axes = plt.subplots(1, 2, figsize=(12.5, 4.6))
+    ax = axes[0]
+    ax.plot(ep, acc, "-o", color="#4C78A8", markersize=3, label="Akurasi latih")
+    ax.plot(ep, vacc, "-x", color="#E45756", markersize=4, label="Akurasi validasi")
+    ax.axvline(be, color="#2E7D32", linestyle="--", linewidth=1.3, label=f"Epoch bobot uji ({be})")
+    ax.plot([be], [vacc[be - 1]], "*", color="#2E7D32", markersize=11)
+    ax.set_title(f"Akurasi — {title}", fontsize=10, fontweight="bold")
+    ax.set_xlabel("Epoch")
+    ax.set_ylabel("Akurasi (%)")
+    ax.grid(True, linestyle="--", alpha=0.5)
+    ax.legend(loc="lower right", fontsize=8.5)
+
+    ax = axes[1]
+    ax.plot(ep, loss, "-o", color="#4C78A8", markersize=3, label="Loss latih")
+    ax.plot(ep, vloss, "-x", color="#E45756", markersize=4, label="Loss validasi")
+    ax.axvline(be, color="#2E7D32", linestyle="--", linewidth=1.3, label=f"Epoch bobot uji ({be})")
+    ax.plot([be], [vloss[be - 1]], "*", color="#2E7D32", markersize=11)
+    if n_class:
+        ax.axhline(s["chance_loss"], color="gray", linestyle=":", linewidth=1.3, label=f"Loss acak ln({n_class}) = {s['chance_loss']:.3f}")
+    ax.set_title(f"Loss — {title}", fontsize=10, fontweight="bold")
+    ax.set_xlabel("Epoch")
+    ax.set_ylabel("Loss")
+    ax.grid(True, linestyle="--", alpha=0.5)
+    ax.legend(loc="upper right", fontsize=8.5)
+    fig.tight_layout()
+    return fig
+
+
+def plot_live_vs_pkl_bars(live: Dict[str, float], ref: Optional[Dict[str, float]] = None):
+    """Batang metrik hasil uji live (.keras) dibandingkan acuan PKL (jika ada). Nilai dalam persen."""
+    names = list(live.keys())
+    x = np.arange(len(names))
+    fig, ax = plt.subplots(figsize=(6.2, 4.2))
+    if ref:
+        w = 0.38
+        b1 = ax.bar(x - w / 2, [live[k] for k in names], w, label="Live (.keras)", color="#4C78A8")
+        b2 = ax.bar(x + w / 2, [ref.get(k, np.nan) for k in names], w, label="Acuan PKL", color="#9ecae9")
+        bars = list(b1) + list(b2)
+    else:
+        bars = ax.bar(x, [live[k] for k in names], 0.55, label="Live (.keras)", color="#4C78A8")
+    for b in bars:
+        h = b.get_height()
+        if not np.isnan(h):
+            ax.text(b.get_x() + b.get_width() / 2, h + 1, f"{h:.2f}", ha="center", fontsize=8.5)
+    ax.set_xticks(x)
+    ax.set_xticklabels(names)
+    ax.set_ylim(0, 112)
+    ax.set_ylabel("Nilai (%)")
+    ax.set_title("Metrik Pengujian: Live vs Acuan PKL" if ref else "Metrik Pengujian Live", fontsize=10, fontweight="bold")
+    ax.grid(axis="y", linestyle="--", alpha=0.45)
+    ax.legend(frameon=False, loc="lower right")
+    fig.tight_layout()
+    return fig
+
+
+def plot_per_respondent_accuracy(subjects, y_true, y_pred):
+    """Akurasi live per responden (batang) dengan keterangan benar/total."""
+    subjects = np.asarray(subjects)
+    y_true = np.asarray(y_true)
+    y_pred = np.asarray(y_pred)
+    names = sorted(np.unique(subjects).tolist())
+    accs, labels = [], []
+    for nm in names:
+        m = subjects == nm
+        ok = int(np.sum(y_true[m] == y_pred[m]))
+        tot = int(m.sum())
+        accs.append(100.0 * ok / tot if tot else 0.0)
+        labels.append(f"{accs[-1]:.1f}%\n({ok}/{tot})")
+    fig, ax = plt.subplots(figsize=(max(5.2, 1.1 * len(names) + 2), 4.2))
+    bars = ax.bar(names, accs, color="#54A24B")
+    for b, t in zip(bars, labels):
+        ax.text(b.get_x() + b.get_width() / 2, b.get_height() + 1, t, ha="center", fontsize=8.5)
+    ax.set_ylim(0, 118)
+    ax.set_ylabel("Akurasi live (%)")
+    ax.set_title("Akurasi per Responden (Live)", fontsize=10, fontweight="bold")
+    ax.grid(axis="y", linestyle="--", alpha=0.45)
+    plt.setp(ax.get_xticklabels(), rotation=25, ha="right")
     fig.tight_layout()
     return fig

@@ -1,0 +1,40 @@
+{
+  "experiment_id": "Trans_BT_UJI_2_CLASS_Trans-H4-D64_avg_private_622_gs_EXP-92",
+  "model_name": "Deep Learning Transformer",
+  "split_short": "622_gs",
+  "n_class": 2,
+  "pooling": "avg",
+  "target_names": [
+    "Valid",
+    "Error"
+  ],
+  "pkl_path": "FINAL_DATA\\excel\\transformer_feature_622\\gs_avg\\eval_avg_Trans_BT_UJI_2_CLASS_Trans-H4-D64_avg_private_622_gs_EXP-92.pkl",
+  "keras_path": "saved_best_models\\Transformer_622_gs_2C_GAP_EXP-92.keras",
+  "pkl_acc": 78.57,
+  "live_acc": 78.57,
+  "pkl_bal_acc": 68.18,
+  "live_bal_acc": 68.18,
+  "pkl_f1_macro": 0.6818,
+  "live_f1_macro": 0.6818,
+  "exact_match": true,
+  "pkl_cm": [
+    [
+      9,
+      9
+    ],
+    [
+      9,
+      57
+    ]
+  ],
+  "live_cm": [
+    [
+      9,
+      9
+    ],
+    [
+      9,
+      57
+    ]
+  ]
+}

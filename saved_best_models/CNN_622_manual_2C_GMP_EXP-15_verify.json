@@ -1,0 +1,40 @@
+{
+  "experiment_id": "CNN_BT_UJI_2_CLASS_CNN-D64_max_private_622_manual_EXP-15",
+  "model_name": "Deep Learning CNN",
+  "split_short": "622_manual",
+  "n_class": 2,
+  "pooling": "max",
+  "target_names": [
+    "Valid",
+    "Error"
+  ],
+  "pkl_path": "FINAL_DATA\\excel\\cnn_feature_622\\manual_max\\eval_max_CNN_BT_UJI_2_CLASS_CNN-D64_max_private_622_manual_EXP-15.pkl",
+  "keras_path": "saved_best_models\\CNN_622_manual_2C_GMP_EXP-15.keras",
+  "pkl_acc": 78.57,
+  "live_acc": 78.57,
+  "pkl_bal_acc": 52.02,
+  "live_bal_acc": 52.02,
+  "pkl_f1_macro": 0.4892,
+  "live_f1_macro": 0.4892,
+  "exact_match": true,
+  "pkl_cm": [
+    [
+      1,
+      17
+    ],
+    [
+      1,
+      65
+    ]
+  ],
+  "live_cm": [
+    [
+      1,
+      17
+    ],
+    [
+      1,
+      65
+    ]
+  ]
+}
