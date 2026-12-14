@@ -874,7 +874,7 @@ def main():
 
             overlap_chosen = train_subjects & set(chosen_subjs)
             if not is_official_match and overlap_chosen:
-                st.warning(
+                st.warning(     
                     f"⚠️ **Catatan Data Leakage:** Responden `{sorted(overlap_chosen)}` "
                     f"termasuk dalam data **Training** milik `{sel_sid_live}`. "
                     f"Pilih responden bertanda `[TEST/NON-TRAIN]` atau opsi 1 (Test Set Resmi) untuk evaluasi bebas leakage."

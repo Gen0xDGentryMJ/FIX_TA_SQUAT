@@ -1,0 +1,9 @@
+streamlit>=1.51.0
+numpy
+pandas
+matplotlib
+seaborn
+scikit-learn
+tensorflow-cpu
+opencv-python-headless
+mediapipe
