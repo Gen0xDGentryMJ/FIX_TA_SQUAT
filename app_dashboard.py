@@ -26,6 +26,7 @@ from squat_utils import (
     build_criteria_passed_dataframe,
     build_top48_dataframe,
     build_top48_smooth_dataframe,
+    build_model_from_manifest,
     compute_gap_best_weights,
     criteria_funnel,
     extract_video_features_116,
@@ -110,10 +111,34 @@ def _sync_cmap_from_tab2():
 
 
 @st.cache_resource(show_spinner="Memuat bobot model (.keras)...")
-def get_cached_keras_model(keras_path: str):
+def get_cached_keras_model(keras_path: str, pkl_path: Optional[str] = None):
     import tensorflow as tf
+    import keras
 
-    return tf.keras.models.load_model(keras_path)
+    tf.keras.backend.clear_session()
+    try:
+        return keras.models.load_model(
+            keras_path,
+            compile=False,
+            safe_mode=False,
+        )
+    except Exception:
+        try:
+            return tf.keras.models.load_model(
+                keras_path,
+                compile=False,
+                safe_mode=False,
+            )
+        except Exception:
+            if not pkl_path or not os.path.isfile(pkl_path):
+                raise
+            payload = load_pkl(pkl_path)
+            manifest = payload["manifest"]
+            cm = payload["data"]["test_1_results"]["confusion_matrix"]
+            n_class = len(cm)
+            model = build_model_from_manifest(manifest, (130, 116), n_class)
+            model.load_weights(keras_path)
+            return model
 
 
 def list_exported_models(df_top48: pd.DataFrame) -> pd.DataFrame:
@@ -529,22 +554,78 @@ def main():
         # Visual Bar Chart Comparison
         if not filtered_48.empty:
             st.markdown("#### Perbandingan Balanced Accuracy (%) Antar Arsitektur & Split")
-            fig_bar, ax_bar = plt.subplots(figsize=(11, 4.2))
             pivot_df = filtered_48.pivot_table(
                 index=["Split", "Kelas", "Pooling"],
                 columns="Arsitektur",
                 values="T1_Bal_Acc (%)",
                 aggfunc="max",
+            ).reset_index()
+            pivot_df["Skenario"] = (
+                pivot_df["Split"].astype(str)
+                + " | "
+                + pivot_df["Kelas"].astype(str)
+                + "C | "
+                + pivot_df["Pooling"].astype(str)
             )
-            pivot_df.plot(kind="bar", ax=ax_bar, width=0.78)
-            ax_bar.set_ylabel("T1 Balanced Accuracy (%)")
-            ax_bar.set_xlabel("Skenario (Split, Kelas, Pooling)")
-            ax_bar.set_ylim(0, 105)
-            ax_bar.grid(axis="y", linestyle="--", alpha=0.45)
-            plt.xticks(rotation=35, ha="right", fontsize=8.5)
-            fig_bar.tight_layout()
-            st.pyplot(fig_bar)
-            plt.close(fig_bar)
+            pivot_df = pivot_df.set_index("Skenario").drop(
+                columns=["Split", "Kelas", "Pooling"]
+            ).reset_index()
+            pivot_df = pivot_df.fillna(0)
+
+            arch_series = [
+                {
+                    "type": "bar",
+                    "name": arch,
+                    "encode": {"x": arch, "y": "Skenario"},
+                    "barMaxWidth": 18,
+                }
+                for arch in ["CNN", "BiLSTM", "Transformer"]
+                if arch in pivot_df.columns
+            ]
+            category_count = len(pivot_df)
+            st.echarts_chart(
+                {
+                    "legend": {
+                        "top": 4,
+                        "type": "scroll",
+                    },
+                    "tooltip": {
+                        "trigger": "axis",
+                        "axisPointer": {"type": "shadow"},
+                        "valueFormatter": "%,.2f",
+                    },
+                    "grid": {
+                        "left": 220,
+                        "right": 28,
+                        "top": 52,
+                        "bottom": 38,
+                        "containLabel": False,
+                    },
+                    "dataset": {"source": pivot_df},
+                    "xAxis": {
+                        "type": "value",
+                        "name": "Balanced Accuracy (%)",
+                        "nameLocation": "middle",
+                        "nameGap": 28,
+                        "min": 0,
+                        "max": 100,
+                        "axisLabel": {"formatter": "%,d"},
+                        "splitLine": {"show": True},
+                    },
+                    "yAxis": {
+                        "type": "category",
+                        "inverse": True,
+                        "axisLabel": {
+                            "interval": 0,
+                            "fontSize": 10,
+                            "margin": 10,
+                        },
+                    },
+                    "series": arch_series,
+                },
+                height=max(460, 60 + 22 * category_count),
+                alt="Perbandingan balanced accuracy model pada skenario Top-1 48, dikelompokkan menurut split, kelas, dan pooling",
+            )
 
     # ==========================================================================
     # TAB BARU: MODEL YANG LOLOS KRITERIA (BAB 5.2.2)
@@ -883,7 +964,10 @@ def main():
             run_eval_btn = st.button("▶️ Jalankan Pengujian Live (.keras)", type="primary", disabled=(len(chosen_subjs) == 0))
             if run_eval_btn and len(y_eval) > 0:
                 try:
-                    keras_model = get_cached_keras_model(model_row["keras_path"])
+                    keras_model = get_cached_keras_model(
+                        model_row["keras_path"],
+                        model_row["pkl_path"],
+                    )
                     y_prob = keras_model.predict(X_eval, batch_size=int(model_row["BATCH_SIZE"]), verbose=0)
                 except Exception as exc:
                     st.error(f"Gagal menjalankan model TensorFlow: {exc}")
@@ -1215,7 +1299,10 @@ def main():
 
                     # Run 2-Class
                     if sel_2c_id:
-                        m2 = get_cached_keras_model(get_saved_keras_path(sel_2c_id))
+                        m2 = get_cached_keras_model(
+                            get_saved_keras_path(sel_2c_id),
+                            r2["pkl_path"],
+                        )
                         probs_2 = m2.predict(X_input, verbose=0)[0]
                         pred_2_idx = int(np.argmax(probs_2))
                         pred_2_label = CLASSES_2[pred_2_idx]
@@ -1234,7 +1321,10 @@ def main():
 
                     # Run 3-Class
                     if sel_3c_id:
-                        m3 = get_cached_keras_model(get_saved_keras_path(sel_3c_id))
+                        m3 = get_cached_keras_model(
+                            get_saved_keras_path(sel_3c_id),
+                            r3["pkl_path"],
+                        )
                         probs_3 = m3.predict(X_input, verbose=0)[0]
                         pred_3_idx = int(np.argmax(probs_3))
                         pred_3_label = CLASSES_3[pred_3_idx]
