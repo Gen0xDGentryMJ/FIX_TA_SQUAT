@@ -458,7 +458,7 @@ def main():
             "✅ Model Lolos Kriteria",
             "🔍 Explorer 5.760 PKL & Heatmap",
             "🧪 Uji Konsistensi Testing",
-            "🎥 Demo Video Responden Baru",
+            "🎥 Demo Video Responden",
         ]
     )
 
