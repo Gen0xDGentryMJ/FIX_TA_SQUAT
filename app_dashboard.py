@@ -214,8 +214,8 @@ def _plot_funnel_chart(funnel_df: pd.DataFrame):
 
 
 def render_criteria_tab(df_all: pd.DataFrame, cmap_choice: str, normalize_cm: bool) -> None:
-    """Tab: model yang lolos kriteria evaluasi (Bab 5.2.2) + inspeksi grafik akurasi/loss & heatmap."""
-    st.subheader("✅ Model yang Lolos Kriteria Evaluasi (Bab 5.2.2)")
+    """Tab: model yang lolos kriteria evaluasi + inspeksi grafik akurasi/loss & heatmap."""
+    st.subheader("✅ Model yang Lolos Kriteria Evaluasi ")
     st.caption(
         "Penyaringan post-hoc terhadap seluruh run: BA uji di atas batas, kurva smooth (tanpa spike), "
         "dan selisih akurasi latih–validasi di bawah batas."
