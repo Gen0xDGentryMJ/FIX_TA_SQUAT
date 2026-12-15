@@ -585,7 +585,6 @@ def main():
                 x_label="Skenario",
                 y_label="Balanced Accuracy (%)",
                 height=max(460, 60 + 22 * category_count),
-                alt="Balanced Accuracy menurut skenario, dengan arsitektur ditampilkan sebagai seri nilai",
             )
 
     # ==========================================================================
