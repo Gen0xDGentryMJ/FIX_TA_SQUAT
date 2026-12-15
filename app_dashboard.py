@@ -155,8 +155,8 @@ def get_cached_gap_best_weights(scenario_ids: tuple) -> pd.DataFrame:
     return compute_gap_best_weights(sub)
 
 
-def get_auto_consistency_model(df_all: pd.DataFrame) -> Optional[pd.DataFrame]:
-    """Ambil satu model .keras terbaik dari model yang lolos kriteria default/dashboard."""
+def get_auto_consistency_models(df_all: pd.DataFrame, limit: int = 5) -> Optional[pd.DataFrame]:
+    """Ambil hingga lima model .keras terbaik dari model yang lolos kriteria."""
     ba_min = float(st.session_state.get("crit_ba_min", 60.0))
     gap_max = float(st.session_state.get("crit_gap_max", 20.0))
     req_no_underfit = bool(st.session_state.get("crit_req_no_underfit", False))
@@ -185,7 +185,7 @@ def get_auto_consistency_model(df_all: pd.DataFrame) -> Optional[pd.DataFrame]:
         ["T1_Bal_Acc (%)", "T1_Acc (%)", "Gap_Dipakai", "T1_F1_Macro", "Exp_Num"],
         ascending=[False, False, True, False, True],
     ).reset_index(drop=True)
-    return passed.iloc[[0]]
+    return passed.head(limit).copy()
 
 
 def _plot_funnel_chart(funnel_df: pd.DataFrame):
@@ -573,15 +573,19 @@ def main():
             pivot_df = pivot_df.fillna(0)
 
             category_count = len(pivot_df)
-            chart_df = pivot_df.set_index("Skenario")[
-                [arch for arch in ["CNN", "BiLSTM", "Transformer"] if arch in pivot_df.columns]
+            architecture_columns = [
+                arch
+                for arch in ["CNN", "BiLSTM", "Transformer"]
+                if arch in pivot_df.columns
             ]
             st.bar_chart(
-                chart_df,
-                horizontal=True,
-                x_label="Balanced Accuracy (%)",
-                y_label="Skenario",
+                pivot_df,
+                x="Skenario",
+                y=architecture_columns,
+                x_label="Skenario",
+                y_label="Balanced Accuracy (%)",
                 height=max(460, 60 + 22 * category_count),
+                alt="Balanced Accuracy menurut skenario, dengan arsitektur ditampilkan sebagai seri nilai",
             )
 
     # ==========================================================================
@@ -802,24 +806,38 @@ def main():
     with tab3:
         st.subheader("Pembuktian Konsistensi Model Terbaik pada Responden Testing")
 
-        ready_models = get_auto_consistency_model(df_all)
+        ready_models = get_auto_consistency_models(df_all)
         if ready_models is None:
             st.warning(
                 "Belum ada model `.keras` dari hasil kriteria yang siap diuji. "
                 "Periksa pengaturan kriteria pada tab **Model Lolos Kriteria** atau export model yang lolos."
             )
         else:
-            model_row = ready_models.iloc[0]
-            sel_sid_live = str(model_row["Scenario_ID"])
-            st.success(
-                f"Model terpilih otomatis: **{sel_sid_live}** "
-                f"(BA {model_row['T1_Bal_Acc (%)']:.2f}% | "
-                f"Acc {model_row['T1_Acc (%)']:.2f}% | "
-                f"F1 {model_row['T1_F1_Macro']:.4f})"
+            model_labels = {}
+            for rank, (_, candidate) in enumerate(ready_models.iterrows(), start=1):
+                rank_label = "Terbaik" if rank == 1 else f"Rank {rank}"
+                model_labels[str(candidate["Scenario_ID"])] = (
+                    f"{rank_label} | {candidate['Scenario_ID']} | "
+                    f"BA {candidate['T1_Bal_Acc (%)']:.2f}% | "
+                    f"Acc {candidate['T1_Acc (%)']:.2f}% | "
+                    f"F1 {candidate['T1_F1_Macro']:.4f}"
+                )
+
+            candidate_ids = list(model_labels)
+            sel_sid_live = st.selectbox(
+                "Pilih model untuk Uji Konsistensi:",
+                candidate_ids,
+                index=0,
+                format_func=lambda sid: model_labels[sid],
+                key="consistency_model_id",
             )
+            model_row = ready_models[
+                ready_models["Scenario_ID"].astype(str) == str(sel_sid_live)
+            ].iloc[0]
             st.caption(
-                "Pemilihan berasal dari model yang lolos kriteria; "
-                "urutan: Balanced Accuracy tertinggi, Accuracy tertinggi, lalu selisih akurasi terkecil."
+                "Daftar berisi maksimal 5 model `.keras` terbaik yang lolos kriteria; "
+                "urutan: Balanced Accuracy tertinggi, Accuracy tertinggi, "
+                "selisih akurasi terkecil, lalu F1 Macro tertinggi."
             )
             m_nclass = int(model_row["Kelas"])
             m_split = model_row["Split"]
