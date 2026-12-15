@@ -400,18 +400,15 @@ def main():
     if "heatmap_cmap_label" not in st.session_state:
         st.session_state["heatmap_cmap_label"] = "Default — Biru (Blues)"
     cmap_labels = list(HEATMAP_CMAPS.keys())
+    if "top1_rank_mode" not in st.session_state:
+        st.session_state["top1_rank_mode"] = "Kestabilan (IsSmooth) + Akurasi"
 
     # --------------------------------------------------------------------------
     # SIDEBAR
     # --------------------------------------------------------------------------
     with st.sidebar:
-        st.header("⚙️ Status & Kriteria Model")
-        rank_mode = st.radio(
-            "Kriteria Penentuan Model Terbaik:",
-            ["Kestabilan (IsSmooth) + Akurasi", "Balanced Accuracy Tertinggi"],
-            index=0,
-        )
-        use_smooth_mode = rank_mode.startswith("Kestabilan")
+        st.header("⚙️ Status Model")
+        use_smooth_mode = st.session_state["top1_rank_mode"].startswith("Kestabilan")
         df_top48 = list_exported_models(get_cached_top48_smooth() if use_smooth_mode else get_cached_top48_bal())
 
         st.metric("Total .keras Siap Live", f"{len(all_exported_df)} model")
@@ -466,6 +463,13 @@ def main():
     # TAB 1: TOP-1 48 SCENARIOS
     # ==========================================================================
     with tab1:
+        rank_mode = st.segmented_control(
+            "Kriteria penentuan model terbaik",
+            ["Kestabilan (IsSmooth) + Akurasi", "Balanced Accuracy Tertinggi"],
+            default=st.session_state["top1_rank_mode"],
+            key="top1_rank_mode",
+        )
+        use_smooth_mode = rank_mode.startswith("Kestabilan")
         mode_tag = "Prioritas Kestabilan (IsSmooth) + Akurasi" if use_smooth_mode else "Balanced Accuracy Tertinggi"
         st.subheader(f"Ringkasan Top-1 dari 48 Skenario — {mode_tag}")
 
@@ -578,14 +582,18 @@ def main():
                 for arch in ["CNN", "BiLSTM", "Transformer"]
                 if arch in pivot_df.columns
             ]
-            st.bar_chart(
-                pivot_df,
-                x="Skenario",
-                y=architecture_columns,
-                x_label="Skenario",
-                y_label="Balanced Accuracy (%)",
-                height=max(460, 60 + 22 * category_count),
-            )
+            arch_cols = st.columns(len(architecture_columns), gap="medium")
+            for arch_col, architecture in zip(arch_cols, architecture_columns):
+                with arch_col:
+                    st.markdown(f"**{architecture}**")
+                    st.bar_chart(
+                        pivot_df,
+                        x="Skenario",
+                        y=[architecture],
+                        x_label="Skenario",
+                        y_label="Bal. Akurasi (%)",
+                        height=max(460, 60 + 22 * category_count),
+                    )
 
     # ==========================================================================
     # TAB BARU: MODEL YANG LOLOS KRITERIA (BAB 5.2.2)
@@ -814,12 +822,25 @@ def main():
         else:
             model_labels = {}
             for rank, (_, candidate) in enumerate(ready_models.iterrows(), start=1):
-                rank_label = "Terbaik" if rank == 1 else f"Rank {rank}"
+                criteria_tags = []
+                if str(candidate.get("IsSmooth", "")) == "Ya":
+                    criteria_tags.append("Stabil")
+                if str(candidate.get("IsUnderfit", "")) == "Tidak":
+                    criteria_tags.append("Non-underfit")
+                if str(candidate.get("IsSpike", "")) == "Tidak":
+                    criteria_tags.append("Tanpa lonjakan")
+                gap_used = float(candidate.get("Gap_Dipakai", float("nan")))
+                gap_max = float(st.session_state.get("crit_gap_max", 20.0))
+                if pd.notna(gap_used) and gap_used <= gap_max:
+                    criteria_tags.append(f"Gap <= {gap_max:.0f}")
+                if not criteria_tags:
+                    criteria_tags.append("Memenuhi kriteria")
+
                 model_labels[str(candidate["Scenario_ID"])] = (
-                    f"{rank_label} | {candidate['Scenario_ID']} | "
-                    f"BA {candidate['T1_Bal_Acc (%)']:.2f}% | "
+                    f"Peringkat {rank} | {candidate['Scenario_ID']} | "
+                    f"Bal. {candidate['T1_Bal_Acc (%)']:.2f}% | "
                     f"Acc {candidate['T1_Acc (%)']:.2f}% | "
-                    f"F1 {candidate['T1_F1_Macro']:.4f}"
+                    f"{' · '.join(criteria_tags[:3])}"
                 )
 
             candidate_ids = list(model_labels)
@@ -843,40 +864,30 @@ def main():
             target_names = CLASSES_2 if m_nclass == 2 else CLASSES_3
             split_max_resp = 1 if m_split.startswith("811") else 2
 
+            source_labels = {
+                "811_manual": "Dataset Testing 116 — Split 811 Manual",
+                "622_manual": "Dataset Testing 116 — Split 622 Manual",
+                "811_gs": "Test Split 811 — GroupShuffle",
+                "622_gs": "Test Split 622 — GroupShuffle",
+            }
+            matching_source = source_labels.get(
+                str(m_split),
+                f"Data test milik model — Split {m_split}",
+            )
             test_source = st.selectbox(
-                "Pilih Sumber Data Pengujian:",
-                [
-                    f"1. Test Set Resmi Skenario Ini ({m_split})",
-                    "2. Dataset_Testing_116 (Split 811 Manual — 45 video)",
-                    "3. Dataset_Testing_116_622 (Split 622 Manual — 84 video)",
-                    "4. Test Split 811 GroupShuffle (45 video)",
-                    "5. Test Split 622 GroupShuffle (84 video)",
-                    "6. Semua Responden — 10 Responden (409 video)",
-                ],
+                "Sumber data pengujian otomatis:",
+                [matching_source],
+                index=0,
+                key=f"consistency_source_{sel_sid_live}",
+                help="Sumber ini otomatis diselaraskan dengan split model yang dipilih.",
             )
 
             # Load train subjects of the model to detect potential respondent overlap
             model_split_data = get_cached_split_data(m_split, m_nclass)
             train_subjects = set(model_split_data["groups_train"])
 
-            if test_source.startswith("1."):
-                eval_data = model_split_data
-                is_official_match = True
-            elif test_source.startswith("2."):
-                eval_data = get_cached_split_data("811_manual", m_nclass)
-                is_official_match = (m_split == "811_manual")
-            elif test_source.startswith("3."):
-                eval_data = get_cached_split_data("622_manual", m_nclass)
-                is_official_match = (m_split == "622_manual")
-            elif test_source.startswith("4."):
-                eval_data = get_cached_split_data("811_gs", m_nclass)
-                is_official_match = (m_split == "811_gs")
-            elif test_source.startswith("5."):
-                eval_data = get_cached_split_data("622_gs", m_nclass)
-                is_official_match = (m_split == "622_gs")
-            else:
-                eval_data = get_cached_all_respondent_data(m_nclass)
-                is_official_match = False
+            eval_data = get_cached_split_data(m_split, m_nclass)
+            is_official_match = True
 
             eval_subjects = np.array(eval_data["groups_test"])
             unique_eval_subjects = sorted(np.unique(eval_subjects).tolist())
@@ -885,10 +896,11 @@ def main():
             filter_mode = f_col1.radio(
                 "Mode Filter Responden:",
                 [
-                    f"Semua Responden pada Sumber Ini (All — {len(unique_eval_subjects)} org)",
                     "Pilih Responden (1 per 1 / Multiple)",
+                    f"Semua Responden pada Sumber Ini (All — {len(unique_eval_subjects)} org)",
                 ],
                 horizontal=False,
+                index=0,
             )
 
             X_eval = eval_data["X_test"]
@@ -912,8 +924,9 @@ def main():
                 chosen_subjs = f_col2.multiselect(
                     "Pilih Responden Testing (1 per 1 / Multiple):",
                     options=unique_eval_subjects,
-                    default=[unique_eval_subjects[0]] if unique_eval_subjects else [],
+                    default=unique_eval_subjects[:split_max_resp] if unique_eval_subjects else [],
                     max_selections=max_sel,
+                    key=f"consistency_subjects_{sel_sid_live}_{m_split}",
                     format_func=lambda name: (
                         f"{name} ({int(np.sum(eval_subjects == name))} video) "
                         f"{'[TRAIN]' if name in train_subjects else '[TEST/NON-TRAIN]'}"
