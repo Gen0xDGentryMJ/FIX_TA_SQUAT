@@ -572,59 +572,16 @@ def main():
             ).reset_index()
             pivot_df = pivot_df.fillna(0)
 
-            arch_series = [
-                {
-                    "type": "bar",
-                    "name": arch,
-                    "encode": {"x": arch, "y": "Skenario"},
-                    "barMaxWidth": 18,
-                }
-                for arch in ["CNN", "BiLSTM", "Transformer"]
-                if arch in pivot_df.columns
-            ]
             category_count = len(pivot_df)
-            st.echarts_chart(
-                {
-                    "legend": {
-                        "top": 4,
-                        "type": "scroll",
-                    },
-                    "tooltip": {
-                        "trigger": "axis",
-                        "axisPointer": {"type": "shadow"},
-                        "valueFormatter": "%,.2f",
-                    },
-                    "grid": {
-                        "left": 220,
-                        "right": 28,
-                        "top": 52,
-                        "bottom": 38,
-                        "containLabel": False,
-                    },
-                    "dataset": {"source": pivot_df},
-                    "xAxis": {
-                        "type": "value",
-                        "name": "Balanced Accuracy (%)",
-                        "nameLocation": "middle",
-                        "nameGap": 28,
-                        "min": 0,
-                        "max": 100,
-                        "axisLabel": {"formatter": "%,d"},
-                        "splitLine": {"show": True},
-                    },
-                    "yAxis": {
-                        "type": "category",
-                        "inverse": True,
-                        "axisLabel": {
-                            "interval": 0,
-                            "fontSize": 10,
-                            "margin": 10,
-                        },
-                    },
-                    "series": arch_series,
-                },
+            chart_df = pivot_df.set_index("Skenario")[
+                [arch for arch in ["CNN", "BiLSTM", "Transformer"] if arch in pivot_df.columns]
+            ]
+            st.bar_chart(
+                chart_df,
+                horizontal=True,
+                x_label="Balanced Accuracy (%)",
+                y_label="Skenario",
                 height=max(460, 60 + 22 * category_count),
-                alt="Perbandingan balanced accuracy model pada skenario Top-1 48, dikelompokkan menurut split, kelas, dan pooling",
             )
 
     # ==========================================================================

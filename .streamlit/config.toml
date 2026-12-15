@@ -34,7 +34,6 @@ codeBackgroundColor = "#1E293B"
 chartCategoricalColors = ["#60A5FA", "#FB923C", "#4ADE80", "#A78BFA", "#38BDF8", "#F87171", "#94A3B8"]
 dataframeBorderColor = "#334155"
 dataframeHeaderBackgroundColor = "#1E293B"
-dataframeHeaderTextColor = "#F8FAFC"
 
 [theme.light.sidebar]
 backgroundColor = "#F8FAFC"
