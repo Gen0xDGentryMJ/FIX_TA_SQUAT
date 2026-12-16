@@ -449,10 +449,10 @@ def main():
                 "`python export_best_models.py --scope top48_smooth --mode priority1`"
             )
 
-    tab1, tab_pass, tab2, tab3, tab4 = st.tabs(
+    tab_pass, tab1, tab2, tab3, tab4 = st.tabs(
         [
-            "📊 Top-1 48 Skenario",
             "✅ Model Lolos Kriteria",
+            "📊 Top-1 48 Skenario",
             "🔍 Explorer 5.760 PKL & Heatmap",
             "🧪 Uji Konsistensi Testing",
             "🎥 Demo Video Responden",
