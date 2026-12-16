@@ -313,8 +313,8 @@ def render_criteria_tab(df_all: pd.DataFrame, cmap_choice: str, normalize_cm: bo
     ]
     show_cols = [
         "Rank_Arsitektur", "Arsitektur", "Split", "Kelas", "Pooling", "Exp_Num",
-        "Bal_Acc (%)", "Acc (%)", "F1_Macro", "Gap_Dipakai", "Gap_Acc_Last",
-        "IsUnderfit", "Jumlah_Seri_Bal_Acc", "BATCH_SIZE", "LEARNING_RATE", "DROPOUT", "L2_REG", "Keras_Ready",
+        "T1_Bal_Acc (%)", "T1_Acc (%)", "T1_F1_Macro", "Gap_Dipakai", "Gap_Acc_Last",
+        "IsUnderfit", "Jumlah_Seri_BA", "BATCH_SIZE", "LEARNING_RATE", "DROPOUT", "L2_REG", "Keras_Ready",
     ]
     st.dataframe(view[show_cols], width="stretch", height=360)
     st.download_button(
