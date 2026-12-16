@@ -32,6 +32,7 @@ from squat_utils import (
     build_criteria_passed_dataframe,
     build_top48_dataframe,
     build_top48_smooth_dataframe,
+    compute_gap_best_weights,
     get_saved_keras_path,
     get_saved_verify_path,
     load_all_runs_df,
@@ -55,11 +56,26 @@ def _select_scope_df(args) -> pd.DataFrame:
         elif not args.scenario and args.mode == "priority2":
             df = df[df["Priority"] <= 2]
     elif args.scope == "lolos_kriteria":
+        work = df_all
+        if args.gap_col == "Gap_Acc_BestW":
+            ba = pd.to_numeric(df_all["T1_Bal_Acc (%)"], errors="coerce")
+            candidates = df_all[(ba > args.ba_min) & (df_all["IsSpike"] == "Tidak")]
+            gap_df = (
+                compute_gap_best_weights(candidates)
+                if not candidates.empty
+                else pd.DataFrame(columns=["Scenario_ID", "Gap_Acc_BestW"])
+            )
+            work = df_all.merge(
+                gap_df[["Scenario_ID", "Gap_Acc_BestW"]],
+                on="Scenario_ID",
+                how="left",
+            )
         flagged = apply_criteria(
-            df_all,
+            work,
             ba_min=args.ba_min,
             gap_max=args.gap_max,
             require_no_underfit=args.no_underfit,
+            gap_col=args.gap_col,
         )
         df = build_criteria_passed_dataframe(flagged)
         if df.empty:
@@ -128,6 +144,12 @@ def main():
     parser.add_argument("--pooling", choices=["GAP", "GMP"], default=None, help="Filter pooling (GAP/GMP).")
     parser.add_argument("--ba-min", type=float, default=60.0, help="Khusus scope lolos_kriteria: BA uji harus > nilai ini (default 60).")
     parser.add_argument("--gap-max", type=float, default=20.0, help="Khusus scope lolos_kriteria: selisih akurasi harus < nilai ini (default 20).")
+    parser.add_argument(
+        "--gap-col",
+        choices=["Gap_Acc_Last", "Gap_Acc_BestW"],
+        default="Gap_Acc_Last",
+        help="Khusus scope lolos_kriteria: definisi gap yang sama dengan pilihan di dashboard.",
+    )
     parser.add_argument("--no-underfit", action="store_true", help="Khusus scope lolos_kriteria: wajib tidak underfit (kriteria ke-4).")
     parser.add_argument("--part", type=int, default=1, help="Nomor part yang dijalankan (mulai dari 1).")
     parser.add_argument("--total-parts", type=int, default=1, help="Bagi target menjadi N part.")

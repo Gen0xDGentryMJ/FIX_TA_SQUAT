@@ -131,7 +131,9 @@ def get_cached_keras_model(keras_path: str, pkl_path: Optional[str] = None):
             )
         except Exception:
             if not pkl_path or not os.path.isfile(pkl_path):
-                raise
+                st.error(f"Bobot untuk skenario ini tidak ditemukan: {pkl_path}")
+                st.stop()
+
             payload = load_pkl(pkl_path)
             manifest = payload["manifest"]
             cm = payload["data"]["test_1_results"]["confusion_matrix"]
@@ -168,10 +170,20 @@ def get_auto_consistency_models(df_all: pd.DataFrame, limit: int = 5) -> Optiona
             (pd.to_numeric(df_all["T1_Bal_Acc (%)"], errors="coerce") > ba_min)
             & (df_all["IsSpike"] == "Tidak")
         ]
-        gap_df = get_cached_gap_best_weights(tuple(sorted(cand["Scenario_ID"].tolist())))
+        gap_df = (
+            get_cached_gap_best_weights(tuple(sorted(cand["Scenario_ID"].tolist())))
+            if not cand.empty
+            else pd.DataFrame(columns=["Scenario_ID", "Gap_Acc_BestW"])
+        )
         work = df_all.merge(gap_df[["Scenario_ID", "Gap_Acc_BestW"]], on="Scenario_ID", how="left")
 
-    flagged = apply_criteria(work, ba_min, gap_max, req_no_underfit, gap_col)
+    flagged = apply_criteria(
+        work,
+        ba_min=ba_min,
+        gap_max=gap_max,
+        require_no_underfit=req_no_underfit,
+        gap_col=gap_col,
+    )
     passed = build_criteria_passed_dataframe(flagged)
     if passed.empty:
         return None
@@ -222,16 +234,23 @@ def render_criteria_tab(df_all: pd.DataFrame, cmap_choice: str, normalize_cm: bo
     )
 
     c1, c2, c3, c4 = st.columns([1, 1, 1.3, 1.8])
-    ba_min = c1.number_input("Bal Acc uji harus > (%)", 0.0, 100.0, 60.0, 1.0)
-    gap_max = c2.number_input("Selisih akurasi harus < (poin)", 0.0, 100.0, 20.0, 1.0)
-    req_no_underfit = c3.checkbox("Wajib tidak underfit (kriteria ke-4)", value=False)
+    ba_min = c1.number_input(
+        "Bal Acc uji harus > (%)", 0.0, 100.0, step=1.0, key="crit_ba_min"
+    )
+    gap_max = c2.number_input(
+        "Selisih akurasi harus < (poin)", 0.0, 100.0, step=1.0, key="crit_gap_max"
+    )
+    req_no_underfit = c3.checkbox(
+        "Wajib tidak underfit (kriteria ke-4)", key="crit_req_no_underfit"
+    )
     gap_mode = c4.radio(
         "Definisi selisih akurasi:",
         [
             "Epoch terakhir (Gap_Acc_Last, default Excel)",
             "Epoch bobot yang diuji (val loss terendah)",
         ],
-        index=0,
+        index=0 if st.session_state["crit_gap_mode"].startswith("Epoch terakhir") else 1,
+        key="crit_gap_mode",
     )
     use_bestw = gap_mode.startswith("Epoch bobot")
 
@@ -240,7 +259,11 @@ def render_criteria_tab(df_all: pd.DataFrame, cmap_choice: str, normalize_cm: bo
     if use_bestw:
         ba_num = pd.to_numeric(df_all["T1_Bal_Acc (%)"], errors="coerce")
         cand = df_all[(ba_num > ba_min) & (df_all["IsSpike"] == "Tidak")]
-        gap_df = get_cached_gap_best_weights(tuple(sorted(cand["Scenario_ID"].tolist())))
+        gap_df = (
+            get_cached_gap_best_weights(tuple(sorted(cand["Scenario_ID"].tolist())))
+            if not cand.empty
+            else pd.DataFrame(columns=["Scenario_ID", "Gap_Acc_BestW"])
+        )
         work = df_all.merge(gap_df[["Scenario_ID", "Gap_Acc_BestW"]], on="Scenario_ID", how="left")
         gap_col = "Gap_Acc_BestW"
         st.info(
@@ -248,12 +271,15 @@ def render_criteria_tab(df_all: pd.DataFrame, cmap_choice: str, normalize_cm: bo
             "yang sudah lolos Bal Acc dan tanpa spike. Run lain tidak diperiksa karena sudah gugur pada kriteria lain."
         )
 
-    st.session_state["crit_ba_min"] = float(ba_min)
-    st.session_state["crit_gap_max"] = float(gap_max)
-    st.session_state["crit_req_no_underfit"] = bool(req_no_underfit)
     st.session_state["crit_gap_col"] = gap_col
 
-    flagged = apply_criteria(work, ba_min, gap_max, req_no_underfit, gap_col)
+    flagged = apply_criteria(
+        work,
+        ba_min=ba_min,
+        gap_max=gap_max,
+        require_no_underfit=req_no_underfit,
+        gap_col=gap_col,
+    )
     indiv, funnel = criteria_funnel(flagged, req_no_underfit)
     passed = build_criteria_passed_dataframe(flagged)
 
@@ -394,14 +420,23 @@ def main():
         "serta demo klasifikasi video responden baru."
     )
 
+    defaults = {
+        "heatmap_cmap_label": "Default — Biru (Blues)",
+        "top1_rank_mode": "Kestabilan + Akurasi",
+        "crit_ba_min": 60.0,
+        "crit_gap_max": 20.0,
+        "crit_req_no_underfit": False,
+        "crit_gap_col": "Gap_Acc_Last",
+        "crit_gap_mode": "Epoch terakhir (Gap_Acc_Last, default Excel)",
+        "cm_normalize": True,
+    }
+    for key, value in defaults.items():
+        st.session_state.setdefault(key, value)
+
     df_all = get_cached_all_runs()
     all_exported_df = get_all_exported_models_df(df_all)
 
-    if "heatmap_cmap_label" not in st.session_state:
-        st.session_state["heatmap_cmap_label"] = "Default — Biru (Blues)"
     cmap_labels = list(HEATMAP_CMAPS.keys())
-    if "top1_rank_mode" not in st.session_state:
-        st.session_state["top1_rank_mode"] = "Kestabilan + Akurasi"
 
     # --------------------------------------------------------------------------
     # SIDEBAR
@@ -413,8 +448,19 @@ def main():
 
         st.metric("Total file .keras yang Siap digunakan", f"{len(all_exported_df)} model")
         st.metric("Total Eksperimen PKL", f"{len(df_all):,}")
+        active_gap_label = (
+            "epoch validasi loss terendah"
+            if st.session_state["crit_gap_col"] == "Gap_Acc_BestW"
+            else "epoch terakhir"
+        )
+        st.caption(
+            f"Kriteria aktif: Bal Acc > {st.session_state['crit_ba_min']:g}% · "
+            f"gap < {st.session_state['crit_gap_max']:g} poin ({active_gap_label})"
+        )
 
-        normalize_cm = st.toggle("Tampilkan % Recall pada Heatmap CM", value=True)
+        normalize_cm = st.toggle(
+            "Tampilkan % Recall pada Heatmap CM", key="cm_normalize"
+        )
         st.selectbox(
             "Tema Warna Heatmap",
             cmap_labels,
@@ -427,21 +473,41 @@ def main():
         st.divider()
         st.subheader("🏆 Model Terbaik Acuan")
         if use_smooth_mode:
-            st.markdown(
-                "- **Best 2C Stabil (Non-Collapse):**  \n"
-                "  `Transformer_622_gs_2C_GAP_EXP-92` (`Acc 78.57% | Bal 68.18%`)  \n"
-                "  `CNN_811_gs_2C_GAP_EXP-66` (`Acc 73.33% | Bal 70.83%`)\n"
-                "- **Best 3C Stabil (`IsSmooth`):**  \n"
-                "  `BiLSTM_811_manual_3C_GMP_EXP-111` (`Acc 75.56% | Bal 71.76%`)\n"
-                "  `BiLSTM_811_gs_3C_GMP_EXP-2` (`Acc 73.33% | Bal 68.06%`)"
+            ref_2c = df_top48[
+                (df_top48["Kelas"] == 2)
+                & (pd.to_numeric(df_top48["T1_Bal_Acc (%)"], errors="coerce") > 50.01)
+            ].sort_values(
+                ["IsSmooth", "T1_Acc (%)", "T1_Bal_Acc (%)", "T1_F1_Macro"],
+                ascending=[False, False, False, False],
             )
+            ref_3c = df_top48[df_top48["Kelas"] == 3].sort_values(
+                ["IsSmooth", "T1_Acc (%)", "T1_Bal_Acc (%)", "T1_F1_Macro"],
+                ascending=[False, False, False, False],
+            )
+            selection_label = "Stabilitas + akurasi"
         else:
-            st.markdown(
-                "- **Best 2-Class (Bal Acc):** `BiLSTM_811_gs_2C_GMP_EXP-3`  \n"
-                "  Bal Acc: **94.44%** | Acc: **91.11%**\n"
-                "- **Best 3-Class (Bal Acc):** `BiLSTM_811_manual_3C_GMP_EXP-107`  \n"
-                "  Bal Acc: **71.76%** | Acc: **75.56%**"
+            ref_2c = df_top48[df_top48["Kelas"] == 2].sort_values(
+                ["T1_Bal_Acc (%)", "T1_Acc (%)"], ascending=False
             )
+            ref_3c = df_top48[df_top48["Kelas"] == 3].sort_values(
+                ["T1_Bal_Acc (%)", "T1_Acc (%)"], ascending=False
+            )
+            selection_label = "Balanced Accuracy tertinggi"
+
+        reference_lines = []
+        for label, candidates in (("2 kelas", ref_2c), ("3 kelas", ref_3c)):
+            if candidates.empty:
+                reference_lines.append(f"- **{label}:** belum ada skenario")
+                continue
+            best = candidates.iloc[0]
+            reference_lines.append(
+                f"- **{label}:** `{best['Scenario_ID']}` — "
+                f"Acc {best['T1_Acc (%)']:.2f}% · "
+                f"Bal Acc {best['T1_Bal_Acc (%)']:.2f}% · "
+                f"F1 {best['T1_F1_Macro']:.4f}"
+            )
+        st.caption(f"Dasar pemilihan: {selection_label}")
+        st.markdown("\n".join(reference_lines))
         if all_exported_df.empty:
             st.warning(
                 "Belum ada file `.keras` di `saved_best_models/`.\n\n"
@@ -466,7 +532,6 @@ def main():
         rank_mode = st.segmented_control(
             "Kriteria penentuan model terbaik",
             ["Kestabilan + Akurasi", "Balanced Accuracy Tertinggi"],
-            default=st.session_state["top1_rank_mode"],
             key="top1_rank_mode",
         )
         use_smooth_mode = rank_mode.startswith("Kestabilan")
@@ -1113,7 +1178,7 @@ def main():
                             f"**Aktual:** `{row_info['Aktual']}` | **Prediksi:** `{row_info['Prediksi']}` "
                             f"| **Keyakinan:** `{row_info['Keyakinan (%)']}%` | {row_info['Status']}"
                         )
-                        st.video(mp4_path)
+                        st.video(mp4_path, alt="Video sampel gerakan squat responden")
                     else:
                         st.info("File .mp4 padanan tidak ditemukan di `Dataset_Respondent/` (sampel unseen).")
 
@@ -1221,18 +1286,14 @@ def main():
         )
 
         video_to_run: Optional[str] = None
-        temp_file_to_clean: Optional[str] = None
+        uploaded_video = None
         ground_truth_hint: Optional[str] = None
         chosen_resp_name: Optional[str] = None
 
         if input_src.startswith("Upload"):
             uploaded = st.file_uploader("Upload rekaman gerakan squat tampak samping:", type=["mp4", "avi", "mov"])
             if uploaded is not None:
-                suffix = os.path.splitext(uploaded.name)[1] or ".mp4"
-                with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as tmp:
-                    tmp.write(uploaded.read())
-                    video_to_run = tmp.name
-                    temp_file_to_clean = tmp.name
+                uploaded_video = uploaded
         else:
             df_vids = get_cached_respondent_videos()
             if df_vids.empty:
@@ -1266,10 +1327,13 @@ def main():
                 video_to_run = chosen_vid_row["Path"]
                 ground_truth_hint = chosen_vid_row["Kelas"]
 
-        if video_to_run:
+        if video_to_run or uploaded_video is not None:
             vcol1, vcol2 = st.columns([1.0, 1.2])
             with vcol1:
-                st.video(video_to_run)
+                st.video(
+                    uploaded_video if uploaded_video is not None else video_to_run,
+                    alt="Video gerakan squat yang akan dianalisis",
+                )
                 if ground_truth_hint:
                     st.caption(
                         f"Responden: **{chosen_resp_name}** | Label Asli: **{ground_truth_hint}** | "
@@ -1278,14 +1342,31 @@ def main():
 
             with vcol2:
                 if st.button("🚀 Ekstrak Pose & Prediksi Gerakan", type="primary", width="stretch"):
+                    temp_file_to_clean: Optional[str] = None
+                    input_video_path = video_to_run
                     try:
+                        if uploaded_video is not None:
+                            suffix = os.path.splitext(uploaded_video.name)[1] or ".mp4"
+                            with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as tmp:
+                                temp_file_to_clean = tmp.name
+                                tmp.write(uploaded_video.getvalue())
+                            input_video_path = temp_file_to_clean
+
+                        if not input_video_path:
+                            st.error("Video input tidak tersedia.")
+                            st.stop()
+
                         with st.spinner("Mengekstrak keypoint MediaPipe Pose (116 fitur × 130 frame)..."):
-                            seq_130_116, proc_info = extract_video_features_116(video_to_run)
+                            seq_130_116, proc_info = extract_video_features_116(input_video_path)
                     except Exception as exc:
                         st.error(f"Gagal mengekstrak fitur video: {exc}")
-                        if temp_file_to_clean and os.path.exists(temp_file_to_clean):
-                            os.remove(temp_file_to_clean)
                         st.stop()
+                    finally:
+                        if temp_file_to_clean and os.path.exists(temp_file_to_clean):
+                            try:
+                                os.remove(temp_file_to_clean)
+                            except OSError as cleanup_error:
+                                st.warning(f"Gagal menghapus file sementara: {cleanup_error}")
 
                     st.success("Ekstraksi pose selesai!")
                     d1, d2, d3 = st.columns(3)
@@ -1337,8 +1418,6 @@ def main():
                             st.write(f"**{cname}**: {p_val*100:.2f}%")
                             st.progress(min(max(p_val, 0.0), 1.0))
 
-                    if temp_file_to_clean and os.path.exists(temp_file_to_clean):
-                        os.remove(temp_file_to_clean)
 
 
 if __name__ == "__main__":

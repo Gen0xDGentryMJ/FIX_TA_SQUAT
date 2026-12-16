@@ -281,14 +281,31 @@ def _row_to_summary_record(row: pd.Series, priority: int = 3) -> Dict[str, Any]:
     keras_path = get_saved_keras_path(scenario_id)
     hparams = _parse_changes_hparams(row["Changes"])
     if n_class == 2:
+        cm_vector = [
+            row["CM_Valid_Correct"],
+            row["CM_Valid_as_Error"],
+            row["CM_Error_as_Valid"],
+            row["CM_Error_Correct"],
+        ]
         diag_cm = int(row["CM_Valid_Correct"]) + int(row["CM_Error_Correct"])
     else:
+        cm_vector = [
+            row["CM_Valid_Correct"],
+            row["CM_Valid_as_Lower_Error"],
+            row["CM_Valid_as_Upper_Error"],
+            row["CM_Lower_Error_as_Valid"],
+            row["CM_Lower_Error_Correct"],
+            row["CM_Lower_Error_as_Upper_Error"],
+            row["CM_Upper_Error_as_Valid"],
+            row["CM_Upper_Error_as_Lower_Error"],
+            row["CM_Upper_Error_Correct"],
+        ]
         diag_cm = (
             int(row["CM_Valid_Correct"])
             + int(row["CM_Lower_Error_Correct"])
             + int(row["CM_Upper_Error_Correct"])
         )
-    total_uji = 45 if split_short.startswith("811") else 84
+    total_uji = sum(int(value) for value in cm_vector)
     return {
         "Scenario_ID": scenario_id,
         "Priority": priority,
@@ -958,10 +975,12 @@ def _is_facing_right(video_path: str, pose_detector, crop_percent: float = 0.20)
     cap = cv2.VideoCapture(video_path)
     facing_right_votes = 0
     frames_checked = 0
-    while cap.isOpened() and frames_checked < 5:
+    read_count = 0
+    while cap.isOpened() and frames_checked < 5 and read_count < 60:
         ret, frame = cap.read()
         if not ret:
             break
+        read_count += 1
         h, w, _ = frame.shape
         frame_cropped = frame[:, int(w * crop_percent):int(w * (1.0 - crop_percent))]
         img_rgb = cv2.cvtColor(frame_cropped, cv2.COLOR_BGR2RGB)
