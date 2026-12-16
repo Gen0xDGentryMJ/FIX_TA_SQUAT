@@ -224,7 +224,7 @@ def render_criteria_tab(df_all: pd.DataFrame, cmap_choice: str, normalize_cm: bo
     c1, c2, c3, c4 = st.columns([1, 1, 1.3, 1.8])
     ba_min = c1.number_input("Bal Acc uji harus > (%)", 0.0, 100.0, 60.0, 1.0)
     gap_max = c2.number_input("Selisih akurasi harus < (poin)", 0.0, 100.0, 20.0, 1.0)
-    req_no_underfit = c3.checkbox("Wajib tidak underfit (kriteria ke-4, opsional)", value=False)
+    req_no_underfit = c3.checkbox("Wajib tidak underfit (kriteria ke-4)", value=False)
     gap_mode = c4.radio(
         "Definisi selisih akurasi:",
         [
@@ -401,7 +401,7 @@ def main():
         st.session_state["heatmap_cmap_label"] = "Default — Biru (Blues)"
     cmap_labels = list(HEATMAP_CMAPS.keys())
     if "top1_rank_mode" not in st.session_state:
-        st.session_state["top1_rank_mode"] = "Kestabilan (IsSmooth) + Akurasi"
+        st.session_state["top1_rank_mode"] = "Kestabilan + Akurasi"
 
     # --------------------------------------------------------------------------
     # SIDEBAR
@@ -465,12 +465,12 @@ def main():
     with tab1:
         rank_mode = st.segmented_control(
             "Kriteria penentuan model terbaik",
-            ["Kestabilan (IsSmooth) + Akurasi", "Balanced Accuracy Tertinggi"],
+            ["Kestabilan + Akurasi", "Balanced Accuracy Tertinggi"],
             default=st.session_state["top1_rank_mode"],
             key="top1_rank_mode",
         )
         use_smooth_mode = rank_mode.startswith("Kestabilan")
-        mode_tag = "Prioritas Kestabilan (IsSmooth) + Akurasi" if use_smooth_mode else "Balanced Accuracy Tertinggi"
+        mode_tag = "Prioritas Kestabilan + Akurasi" if use_smooth_mode else "Balanced Accuracy Tertinggi"
         st.subheader(f"Ringkasan Top-1 dari 48 Skenario — {mode_tag}")
 
         smooth_cnt_48 = int((df_top48["IsSmooth"] == "Ya").sum())
