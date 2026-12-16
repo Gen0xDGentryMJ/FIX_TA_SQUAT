@@ -246,6 +246,19 @@ def load_all_runs_df() -> pd.DataFrame:
     return df
 
 
+def wilson_accuracy_interval(correct: int, total: int, confidence: float = 0.95) -> Tuple[float, float]:
+    """Wilson 95% interval for a binomial accuracy estimate."""
+    if total <= 0:
+        return (float("nan"), float("nan"))
+    z_by_confidence = {0.80: 1.28155, 0.90: 1.64485, 0.95: 1.96, 0.99: 2.57583}
+    z = z_by_confidence.get(confidence, 1.96)
+    p = correct / total
+    denominator = 1 + z * z / total
+    center = (p + z * z / (2 * total)) / denominator
+    margin = z * np.sqrt(p * (1 - p) / total + z * z / (4 * total * total)) / denominator
+    return (max(0.0, center - margin), min(1.0, center + margin))
+
+
 def _parse_changes_hparams(changes_str: str) -> Dict[str, str]:
     out = {}
     for line in str(changes_str).splitlines():
@@ -291,6 +304,9 @@ def _row_to_summary_record(row: pd.Series, priority: int = 3) -> Dict[str, Any]:
         "T1_F1_Macro": float(row["T1_F1_Macro"]),
         "Gap_Acc_Last": float(row["Gap_Acc_Last"]),
         "Gap_Loss_Last": float(row["Gap_Loss_Last"]),
+        "Val_Acc_Peak (%)": float(row["Val_Acc_at_Peak (%)"]),
+        "Train_Acc_Peak (%)": float(row["Train_Acc_Peak (%)"]),
+        "Gap_Acc_Peak": float(row["Gap_Acc_Peak"]),
         "IsSpike": row["IsSpike"],
         "IsOverfit": row["IsOverfit"],
         "IsUnderfit": row["IsUnderfit"],
@@ -334,19 +350,19 @@ def build_top48_smooth_dataframe(all_runs_df: Optional[pd.DataFrame] = None) -> 
 
     ranked = all_runs_df.copy()
     ranked["_smooth_flag"] = (ranked["IsSmooth"] == "Ya").astype(int)
-    ranked["_non_collapse"] = (ranked["T1_Bal_Acc (%)"] > 50.01).astype(int)
+    ranked["_val_non_collapse"] = (ranked["Val_Acc_at_Peak (%)"] > 50.01).astype(int)
     ranked = ranked.sort_values(
-        ["_smooth_flag", "_non_collapse", "T1_Acc (%)", "T1_Bal_Acc (%)", "T1_F1_Macro", "Gap_Acc_Last", "Gap_Loss_Last"],
+        ["_smooth_flag", "_val_non_collapse", "Val_Acc_at_Peak (%)", "T1_Bal_Acc (%)", "T1_F1_Macro", "Gap_Acc_Last", "Gap_Loss_Last"],
         ascending=[False, False, False, False, False, True, True],
     )
     winners = ranked.groupby(["Model", "Split_Short", "N_Class", "Pooling"], as_index=False).first()
 
     # Priority 1 for top overall non-collapsed smooth 2C & 3C
-    smooth_ok = winners[(winners["IsSmooth"] == "Ya") & (winners["T1_Bal_Acc (%)"] > 50.01)]
+    smooth_ok = winners[(winners["IsSmooth"] == "Ya") & (winners["Val_Acc_at_Peak (%)"] > 50.01)]
     p1_ids = set()
     for n_cls in [2, 3]:
         sub = smooth_ok[smooth_ok["N_Class"] == n_cls].sort_values(
-            ["T1_Acc (%)", "T1_Bal_Acc (%)", "T1_F1_Macro"], ascending=False
+            ["Val_Acc_at_Peak (%)", "T1_Bal_Acc (%)", "T1_F1_Macro"], ascending=False
         )
         if not sub.empty:
             p1_ids.add(sub.iloc[0]["Scenario_ID"])
@@ -355,7 +371,9 @@ def build_top48_smooth_dataframe(all_runs_df: Optional[pd.DataFrame] = None) -> 
     for _, row in winners.iterrows():
         prio = 1 if row["Scenario_ID"] in p1_ids else (2 if row["IsSmooth"] == "Ya" else 3)
         records.append(_row_to_summary_record(row, priority=prio))
-    return pd.DataFrame(records).sort_values(
+    out = pd.DataFrame(records)
+    out["Selection_Basis"] = "Validasi: akurasi puncak + kestabilan; uji: dilaporkan setelah pilihan"
+    return out.sort_values(
         ["IsSmooth", "T1_Acc (%)", "T1_Bal_Acc (%)"], ascending=[False, False, False]
     ).reset_index(drop=True)
 

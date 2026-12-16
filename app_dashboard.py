@@ -472,6 +472,16 @@ def main():
         use_smooth_mode = rank_mode.startswith("Kestabilan")
         mode_tag = "Prioritas Kestabilan + Akurasi" if use_smooth_mode else "Balanced Accuracy Tertinggi"
         st.subheader(f"Ringkasan Top-1 dari 48 Skenario — {mode_tag}")
+        if use_smooth_mode:
+            st.info(
+                "Pemilihan dalam mode stabil menggunakan akurasi puncak validasi dan indikator kestabilan. "
+                "Nilai pada data uji dipertahankan sebagai hasil akhir, bukan sebagai dasar pemilihan."
+            )
+        else:
+            st.warning(
+                "Mode Balanced Accuracy tertinggi bersifat eksperimental/deskriptif. "
+                "Perlu dipertegas sebagai post-hoc selection; model final sebaiknya dipilih berdasarkan validasi."
+            )
 
         smooth_cnt_48 = int((df_top48["IsSmooth"] == "Ya").sum())
         if use_smooth_mode:
@@ -521,7 +531,7 @@ def main():
         sort_default_idx = 1 if use_smooth_mode else 0
         sort_col = f6.selectbox(
             "Urutkan",
-            ["T1_Bal_Acc (%)", "T1_Acc (%)", "T1_F1_Macro", "Gap_Acc_Last", "Train_Time (s)"],
+            ["T1_Bal_Acc (%)", "T1_Acc (%)", "T1_F1_Macro", "Val_Acc_Peak (%)", "Gap_Acc_Last", "Train_Time (s)"],
             index=sort_default_idx,
         )
 
@@ -539,6 +549,7 @@ def main():
         display_cols = [
             "Exp_Num", "Arsitektur", "Split", "Kelas", "Pooling",
             "Prediksi_Benar", "Jumlah_Data_Uji",
+            "Val_Acc_Peak (%)", "Train_Acc_Peak (%)", "Gap_Acc_Peak",
             "T1_Acc (%)", "T1_Bal_Acc (%)", "T1_F1_Macro",
             "Gap_Acc_Last", "Gap_Loss_Last",
             "IsSpike", "IsOverfit", "IsUnderfit", "IsSmooth",
