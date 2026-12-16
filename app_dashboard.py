@@ -296,7 +296,7 @@ def render_criteria_tab(df_all: pd.DataFrame, cmap_choice: str, normalize_cm: bo
         col.caption(
             f"`{b['Scenario_ID']}`  \n"
             f"batch {int(b['BATCH_SIZE'])}, lr {b['LEARNING_RATE']:g}, dropout {b['DROPOUT']:g}, L2 {b['L2_REG']:g}  \n"
-            f"Seri pada Bal Acc yang sama: {int(b['Jumlah_Seri_Bal_Acc'])} run | .keras: {'siap' if b['Keras_Ready'] else 'belum'}"
+            f"Seri pada Bal Acc yang sama: {int(b['Jumlah_Seri_BA'])} run | .keras: {'siap' if b['Keras_Ready'] else 'belum'}"
         )
 
     st.markdown(f"#### Daftar {len(passed)} run yang lolos")
