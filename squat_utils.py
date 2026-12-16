@@ -434,7 +434,7 @@ def criteria_funnel(
             {
                 "Arsitektur": name,
                 "Total run": n,
-                "BA lolos": int(sub["Lolos_BA"].sum()),
+                "Bal Acc lolos": int(sub["Lolos_BA"].sum()),
                 "Gap lolos": int(sub["Lolos_Gap"].sum()),
                 "Smooth lolos": int(sub["Lolos_Smooth"].sum()),
                 "Gap + Smooth": int((sub["Lolos_Gap"] & sub["Lolos_Smooth"]).sum()),
@@ -448,7 +448,7 @@ def criteria_funnel(
         fun = {
             "Arsitektur": name,
             "Total run": n,
-            "1. BA > batas": int(s1.sum()),
+            "1. Bal Acc > batas": int(s1.sum()),
             "2. + tanpa spike": int(s2.sum()),
             "3. + selisih < batas": int(s3.sum()),
         }
@@ -461,7 +461,7 @@ def criteria_funnel(
 def build_criteria_passed_dataframe(flagged_df: pd.DataFrame) -> pd.DataFrame:
     """Daftar run yang lolos semua kriteria + peringkat per arsitektur.
 
-    Urutan: BA tertinggi, lalu accuracy tertinggi, lalu selisih akurasi terkecil.
+    Urutan: Bal Acc tertinggi, lalu accuracy tertinggi, lalu selisih akurasi terkecil.
     ``Rank_Arsitektur == 1`` adalah model terpilih tiap arsitektur.
     """
     passed = flagged_df[flagged_df["Lolos_Semua"]]

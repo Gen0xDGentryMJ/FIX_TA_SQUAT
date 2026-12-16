@@ -217,12 +217,12 @@ def render_criteria_tab(df_all: pd.DataFrame, cmap_choice: str, normalize_cm: bo
     """Tab: model yang lolos kriteria evaluasi + inspeksi grafik akurasi/loss & heatmap."""
     st.subheader("✅ Model yang Lolos Kriteria Evaluasi ")
     st.caption(
-        "Penyaringan post-hoc terhadap seluruh run: BA uji di atas batas, kurva smooth (tanpa spike), "
+        "Penyaringan post-hoc terhadap seluruh run: Bal Acc uji di atas batas, kurva smooth (tanpa spike), "
         "dan selisih akurasi latih–validasi di bawah batas."
     )
 
     c1, c2, c3, c4 = st.columns([1, 1, 1.3, 1.8])
-    ba_min = c1.number_input("BA uji harus > (%)", 0.0, 100.0, 60.0, 1.0)
+    ba_min = c1.number_input("Bal Acc uji harus > (%)", 0.0, 100.0, 60.0, 1.0)
     gap_max = c2.number_input("Selisih akurasi harus < (poin)", 0.0, 100.0, 20.0, 1.0)
     req_no_underfit = c3.checkbox("Wajib tidak underfit (kriteria ke-4, opsional)", value=False)
     gap_mode = c4.radio(
@@ -245,7 +245,7 @@ def render_criteria_tab(df_all: pd.DataFrame, cmap_choice: str, normalize_cm: bo
         gap_col = "Gap_Acc_BestW"
         st.info(
             f"Selisih dihitung ulang dari riwayat `.pkl` pada epoch val loss terendah untuk {len(cand)} run "
-            "yang sudah lolos BA dan tanpa spike. Run lain tidak diperiksa karena sudah gugur pada kriteria lain."
+            "yang sudah lolos Bal Acc dan tanpa spike. Run lain tidak diperiksa karena sudah gugur pada kriteria lain."
         )
 
     st.session_state["crit_ba_min"] = float(ba_min)
@@ -284,19 +284,19 @@ def render_criteria_tab(df_all: pd.DataFrame, cmap_choice: str, normalize_cm: bo
     passed = list_exported_models(passed)
 
     st.markdown("#### 🏆 Model terpilih per arsitektur")
-    st.caption("Aturan pemilihan: BA tertinggi, lalu accuracy tertinggi, lalu selisih akurasi terkecil.")
+    st.caption("Aturan pemilihan: Bal Acc tertinggi, lalu accuracy tertinggi, lalu selisih akurasi terkecil.")
     best_df = best_per_architecture(passed)
     cols = st.columns(max(len(best_df), 1))
     for col, (_, b) in zip(cols, best_df.iterrows()):
         col.metric(
             f"{b['Arsitektur']} — EXP-{int(b['Exp_Num'])}",
-            f"BA {b['T1_Bal_Acc (%)']:.2f}%",
+            f"Bal Acc {b['T1_Bal_Acc (%)']:.2f}%",
             f"Acc {b['T1_Acc (%)']:.2f}% | selisih {b['Gap_Dipakai']:.2f}",
         )
         col.caption(
             f"`{b['Scenario_ID']}`  \n"
             f"batch {int(b['BATCH_SIZE'])}, lr {b['LEARNING_RATE']:g}, dropout {b['DROPOUT']:g}, L2 {b['L2_REG']:g}  \n"
-            f"Seri pada BA yang sama: {int(b['Jumlah_Seri_BA'])} run | .keras: {'siap' if b['Keras_Ready'] else 'belum'}"
+            f"Seri pada Bal Acc yang sama: {int(b['Jumlah_Seri_Bal_Acc'])} run | .keras: {'siap' if b['Keras_Ready'] else 'belum'}"
         )
 
     st.markdown(f"#### Daftar {len(passed)} run yang lolos")
@@ -313,8 +313,8 @@ def render_criteria_tab(df_all: pd.DataFrame, cmap_choice: str, normalize_cm: bo
     ]
     show_cols = [
         "Rank_Arsitektur", "Arsitektur", "Split", "Kelas", "Pooling", "Exp_Num",
-        "T1_Bal_Acc (%)", "T1_Acc (%)", "T1_F1_Macro", "Gap_Dipakai", "Gap_Acc_Last",
-        "IsUnderfit", "Jumlah_Seri_BA", "BATCH_SIZE", "LEARNING_RATE", "DROPOUT", "L2_REG", "Keras_Ready",
+        "Bal_Acc (%)", "Acc (%)", "F1_Macro", "Gap_Dipakai", "Gap_Acc_Last",
+        "IsUnderfit", "Jumlah_Seri_Bal_Acc", "BATCH_SIZE", "LEARNING_RATE", "DROPOUT", "L2_REG", "Keras_Ready",
     ]
     st.dataframe(view[show_cols], width="stretch", height=360)
     st.download_button(
@@ -340,7 +340,7 @@ def render_criteria_tab(df_all: pd.DataFrame, cmap_choice: str, normalize_cm: bo
         "Pilih run lolos:",
         options,
         format_func=lambda s: (
-            f"{s} | BA {view[view['Scenario_ID']==s]['T1_Bal_Acc (%)'].iloc[0]:.2f}% | "
+            f"{s} | Bal Acc {view[view['Scenario_ID']==s]['T1_Bal_Acc (%)'].iloc[0]:.2f}% | "
             f"selisih {view[view['Scenario_ID']==s]['Gap_Dipakai'].iloc[0]:.2f}"
         ),
         key="crit_inspect_sid",
@@ -411,7 +411,7 @@ def main():
         use_smooth_mode = st.session_state["top1_rank_mode"].startswith("Kestabilan")
         df_top48 = list_exported_models(get_cached_top48_smooth() if use_smooth_mode else get_cached_top48_bal())
 
-        st.metric("Total .keras Siap Live", f"{len(all_exported_df)} model")
+        st.metric("Total file .keras yang Siap digunakan", f"{len(all_exported_df)} model")
         st.metric("Total Eksperimen PKL", f"{len(df_all):,}")
 
         normalize_cm = st.toggle("Tampilkan % Recall pada Heatmap CM", value=True)
