@@ -8,7 +8,8 @@ import json
 import os
 import tempfile
 from typing import Dict, List, Optional
-
+import os
+os.environ["TF_USE_LEGACY_KERAS"] = "1"
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
