@@ -294,9 +294,9 @@ def render_criteria_tab(df_all: pd.DataFrame, cmap_choice: str, normalize_cm: bo
     tb1, tb2 = st.columns([1.1, 1.0])
     with tb1:
         st.markdown("#### Kelulusan tiap kriteria (berdiri sendiri)")
-        st.dataframe(indiv, width="stretch", hide_index=True)
+        st.dataframe(indiv, use_container_width=True, hide_index=True)
         st.markdown("#### Corong bertahap")
-        st.dataframe(funnel, width="stretch", hide_index=True)
+        st.dataframe(funnel, use_container_width=True, hide_index=True)
     with tb2:
         fig_f = _plot_funnel_chart(funnel)
         st.pyplot(fig_f)
@@ -342,7 +342,7 @@ def render_criteria_tab(df_all: pd.DataFrame, cmap_choice: str, normalize_cm: bo
         "T1_Bal_Acc (%)", "T1_Acc (%)", "T1_F1_Macro", "Gap_Dipakai", "Gap_Acc_Last",
         "IsUnderfit", "Jumlah_Seri_BA", "BATCH_SIZE", "LEARNING_RATE", "DROPOUT", "L2_REG", "Keras_Ready",
     ]
-    st.dataframe(view[show_cols], width="stretch", height=360)
+    st.dataframe(view[show_cols], use_container_width=True, height=360)
     st.download_button(
         "⬇️ Download Daftar Run Lolos (.csv)",
         data=view[show_cols].to_csv(index=False).encode("utf-8"),
@@ -621,7 +621,7 @@ def main():
             "T1_Latency (ms)", "T1_FPS", "Train_Time (s)",
             "BATCH_SIZE", "LEARNING_RATE", "DROPOUT", "L2_REG", "Keras_Ready",
         ]
-        st.dataframe(filtered_48[display_cols], width="stretch", height=440)
+        st.dataframe(filtered_48[display_cols], use_container_width=True, height=440)
 
         csv_bytes = filtered_48[display_cols].to_csv(index=False).encode("utf-8")
         st.download_button(
@@ -744,7 +744,7 @@ def main():
                             "IsSpike", "IsOverfit", "IsUnderfit", "IsSmooth", "Train Time (s)", "Changes",
                         ]
                     ],
-                    width="stretch",
+                    use_container_width=True,
                     height=300,
                 )
 
@@ -862,7 +862,7 @@ def main():
         with col_lc:
             st.markdown("#### Grafik Learning Curve")
             if sel_png:
-                st.image(sel_png, caption=f"Cached PNG: {os.path.basename(sel_png)}", width="stretch")
+                st.image(sel_png, caption=f"Cached PNG: {os.path.basename(sel_png)}", use_container_width=True)
             else:
                 st.info("PNG belum ada di `png_cache` — menampilkan plot langsung dari `training_history` PKL.")
                 fig_lc = plot_learning_curve_from_history(
@@ -1164,7 +1164,7 @@ def main():
                     )
                 df_samples = pd.DataFrame(sample_rows)
                 st.session_state["last_tab3_samples"] = df_samples
-                st.dataframe(df_samples, width="stretch", height=380)
+                st.dataframe(df_samples, use_container_width=True, height=380)
 
             # Optional quick video preview from last run
             if "last_tab3_samples" in st.session_state and not st.session_state["last_tab3_samples"].empty:
@@ -1349,7 +1349,7 @@ def main():
                     )
 
             with vcol2:
-                if st.button("🚀 Ekstrak Pose & Prediksi Gerakan", type="primary", width="stretch"):
+                if st.button("🚀 Ekstrak Pose & Prediksi Gerakan", type="primary", use_container_width=True):
                     temp_file_to_clean: Optional[str] = None
                     input_video_path = video_to_run
                     try:
