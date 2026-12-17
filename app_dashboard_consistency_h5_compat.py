@@ -23,7 +23,6 @@ from squat_utils import (
     CLASSES_2,
     CLASSES_3,
     DATASET_DIRS,
-    SAVED_MODELS_DIR,
     apply_criteria,
     best_per_architecture,
     build_criteria_passed_dataframe,
@@ -34,9 +33,6 @@ from squat_utils import (
     criteria_funnel,
     extract_video_features_116,
     find_matching_mp4,
-    get_all_exported_models_df,
-    get_saved_keras_path,
-    get_saved_verify_path,
     history_summary,
     list_respondent_videos,
     load_all_respondent_dataset,
@@ -51,6 +47,7 @@ from squat_utils import (
     plot_per_respondent_accuracy,
     resolve_pkl_path,
     resolve_png_path,
+    _row_to_summary_record,
 )
 
 st.set_page_config(
@@ -113,32 +110,69 @@ def _sync_cmap_from_tab2():
     st.session_state["heatmap_cmap_label"] = st.session_state["_cmap_tab2"]
 
 
-@st.cache_resource(show_spinner="Memuat model TensorFlow...")
-def get_cached_keras_model(keras_path: str, pkl_path: Optional[str] = None):
-    """Memuat full model; prioritaskan sibling .h5 untuk kompatibilitas Windows/Linux."""
+# Lokasi khusus untuk full model legacy HDF5 hasil convert_all_keras_to_h5.py.
+H5_MODELS_DIR = os.path.join(BASE_DIR, "saved_best_models_h5")
+
+
+def get_saved_h5_path(scenario_id: str) -> str:
+    """Return path model HDF5 di saved_best_models_h5/<Scenario_ID>.h5."""
+    return os.path.join(H5_MODELS_DIR, f"{scenario_id}.h5")
+
+
+def get_all_h5_exported_models_df(all_runs_df: Optional[pd.DataFrame] = None) -> pd.DataFrame:
+    """Buat daftar model dari file .h5 yang benar-benar tersedia di folder H5."""
+    if all_runs_df is None:
+        all_runs_df = load_all_runs_df()
+
+    if not os.path.isdir(H5_MODELS_DIR):
+        return pd.DataFrame()
+
+    h5_ids = {
+        os.path.splitext(filename)[0]
+        for filename in os.listdir(H5_MODELS_DIR)
+        if filename.lower().endswith(".h5")
+    }
+    if not h5_ids:
+        return pd.DataFrame()
+
+    matched = all_runs_df[all_runs_df["Scenario_ID"].astype(str).isin(h5_ids)]
+    if matched.empty:
+        return pd.DataFrame()
+
+    records = [_row_to_summary_record(row, priority=1) for _, row in matched.iterrows()]
+    exported = pd.DataFrame(records)
+    exported["h5_path"] = exported["Scenario_ID"].astype(str).map(get_saved_h5_path)
+    exported["H5_Ready"] = exported["h5_path"].apply(os.path.isfile)
+    # Kolom Keras_Ready dari metadata .keras tidak dipakai lagi; status yang
+    # relevan untuk deployment adalah H5_Ready.
+    exported = exported.drop(columns=["Keras_Ready"], errors="ignore")
+    return exported[exported["H5_Ready"]].sort_values(
+        ["IsSmooth", "T1_Acc (%)", "T1_Bal_Acc (%)"],
+        ascending=[False, False, False],
+    ).reset_index(drop=True)
+
+
+@st.cache_resource(show_spinner="Memuat model TensorFlow (.h5)...")
+def get_cached_h5_model(h5_path: str, pkl_path: Optional[str] = None):
+    """Memuat full model HDF5 dari saved_best_models_h5; tidak fallback ke .keras."""
     import tensorflow as tf
 
-    if not keras_path or not os.path.isfile(keras_path):
-        raise FileNotFoundError(f"File model .keras tidak ditemukan: {keras_path}")
-
+    if not h5_path or not os.path.isfile(h5_path):
+        raise FileNotFoundError(f"File model .h5 tidak ditemukan: {h5_path}")
+    if os.path.splitext(h5_path)[1].lower() != ".h5":
+        raise ValueError(f"Dashboard ini hanya memuat model .h5 hasil konversi: {h5_path}")
     if not pkl_path or not os.path.isfile(pkl_path):
-        raise FileNotFoundError(f"Manifest PKL diperlukan untuk validasi model: {pkl_path}")
+        raise FileNotFoundError(f"File PKL untuk validasi kelas tidak ditemukan: {pkl_path}")
 
     payload = load_pkl(pkl_path)
     cm = payload["data"]["test_1_results"]["confusion_matrix"]
     expected_classes = len(cm)
 
-    # Keras 2.15 dapat mengalami masalah separator path internal pada arsip
-    # .keras yang dibuat di Windows lalu dibaca di Linux. Bila tersedia,
-    # gunakan full-model legacy HDF5 (.h5) hasil konversi lokal yang tervalidasi.
-    legacy_h5_path = os.path.splitext(keras_path)[0] + ".h5"
-    load_path = legacy_h5_path if os.path.isfile(legacy_h5_path) else keras_path
-
     try:
-        model = tf.keras.models.load_model(load_path, compile=False)
+        model = tf.keras.models.load_model(h5_path, compile=False)
     except Exception as load_error:
         raise RuntimeError(
-            f"Gagal memuat full model '{load_path}' "
+            f"Gagal memuat full model HDF5 '{h5_path}' "
             f"(TensorFlow {tf.__version__}): "
             f"{type(load_error).__name__}: {load_error}"
         ) from load_error
@@ -151,14 +185,15 @@ def get_cached_keras_model(keras_path: str, pkl_path: Optional[str] = None):
             f"Jumlah output model ({output_shape[-1]}) tidak cocok dengan "
             f"jumlah kelas pada PKL ({expected_classes})."
         )
-
     return model
 
 
 def list_exported_models(df_top48: pd.DataFrame) -> pd.DataFrame:
-    """Refresh live availability of .keras models inside saved_best_models/."""
+    """Tandai ketersediaan HDF5 berdasarkan folder saved_best_models_h5/."""
     df = df_top48.copy()
-    df["Keras_Ready"] = df["keras_path"].apply(lambda p: bool(p and os.path.isfile(p)))
+    df["h5_path"] = df["Scenario_ID"].astype(str).map(get_saved_h5_path)
+    df["H5_Ready"] = df["h5_path"].apply(os.path.isfile)
+    df = df.drop(columns=["Keras_Ready"], errors="ignore")
     return df
 
 
@@ -177,7 +212,7 @@ def get_auto_consistency_models(
     gap_col: str,
     limit: int = 10,
 ) -> Optional[pd.DataFrame]:
-    """Ambil hingga sepuluh model .keras terbaik dari model yang lolos kriteria."""
+    """Ambil hingga sepuluh model .h5 terbaik dari model yang lolos kriteria."""
     work = df_all
     if gap_col == "Gap_Acc_BestW":
         cand = df_all[
@@ -203,7 +238,7 @@ def get_auto_consistency_models(
         return None
 
     passed = list_exported_models(passed)
-    passed = passed[passed["Keras_Ready"]].copy()
+    passed = passed[passed["H5_Ready"]].copy()
     if passed.empty:
         return None
 
@@ -336,7 +371,7 @@ def render_criteria_tab(df_all: pd.DataFrame, cmap_choice: str, normalize_cm: bo
         col.caption(
             f"`{b['Scenario_ID']}`  \n"
             f"batch {int(b['BATCH_SIZE'])}, lr {b['LEARNING_RATE']:g}, dropout {b['DROPOUT']:g}, L2 {b['L2_REG']:g}  \n"
-            f"Seri pada Bal Acc yang sama: {int(b['Jumlah_Seri_BA'])} run | .keras: {'siap' if b['Keras_Ready'] else 'belum'}"
+            f"Seri pada Bal Acc yang sama: {int(b['Jumlah_Seri_BA'])} run | .h5: {'siap' if b['H5_Ready'] else 'belum'}"
         )
 
     st.markdown(f"#### Daftar {len(passed)} run yang lolos")
@@ -354,7 +389,7 @@ def render_criteria_tab(df_all: pd.DataFrame, cmap_choice: str, normalize_cm: bo
     show_cols = [
         "Rank_Arsitektur", "Arsitektur", "Split", "Kelas", "Pooling", "Exp_Num",
         "T1_Bal_Acc (%)", "T1_Acc (%)", "T1_F1_Macro", "Gap_Dipakai", "Gap_Acc_Last",
-        "IsUnderfit", "Jumlah_Seri_BA", "BATCH_SIZE", "LEARNING_RATE", "DROPOUT", "L2_REG", "Keras_Ready",
+        "IsUnderfit", "Jumlah_Seri_BA", "BATCH_SIZE", "LEARNING_RATE", "DROPOUT", "L2_REG", "H5_Ready",
     ]
     st.dataframe(view[show_cols], use_container_width=True, height=360)
     st.download_button(
@@ -363,12 +398,12 @@ def render_criteria_tab(df_all: pd.DataFrame, cmap_choice: str, normalize_cm: bo
         file_name="run_lolos_kriteria.csv",
         mime="text/csv",
     )
-    n_not_ready = int((~passed["Keras_Ready"]).sum())
+    n_not_ready = int((~passed["H5_Ready"]).sum())
     if n_not_ready:
         st.info(
-            f"{n_not_ready} dari {len(passed)} run lolos belum memiliki file `.keras`. Export dengan:\n\n"
-            f"```bash\npython export_best_models.py --scope lolos_kriteria --ba-min {ba_min:g} --gap-max {gap_max:g}"
-            f"{' --no-underfit' if req_no_underfit else ''}\n```"
+            f"{n_not_ready} dari {len(passed)} run lolos belum memiliki file `.h5` di `saved_best_models_h5/`. "
+            "Untuk model yang file `.keras`-nya sudah tersedia, jalankan `python convert_all_keras_to_h5.py`. "
+            "Jika file `.keras` belum ada, export model terlebih dahulu, lalu jalankan converter."
         )
 
     st.markdown("#### 🔎 Inspeksi satu run lolos")
@@ -419,9 +454,9 @@ def render_criteria_tab(df_all: pd.DataFrame, cmap_choice: str, normalize_cm: bo
     st.pyplot(fig_cm)
     plt.close(fig_cm)
 
-    if st.button("🧪 Pilih untuk Uji Konsistensi (.keras)", key="crit_pick_btn"):
+    if st.button("🧪 Pilih untuk Uji Konsistensi (.h5)", key="crit_pick_btn"):
         st.session_state["tab3_preselect_sid"] = sid
-        st.success("Model dipilih. Buka tab **🧪 Uji Konsistensi Testing** (harus sudah di-export ke `.keras`).")
+        st.success("Model dipilih. Buka tab **🧪 Uji Konsistensi Testing** (harus sudah dikonversi menjadi `.h5`).")
 
 
 # ==============================================================================
@@ -447,7 +482,7 @@ def main():
         st.session_state.setdefault(key, value)
 
     df_all = get_cached_all_runs()
-    all_exported_df = get_all_exported_models_df(df_all)
+    all_exported_df = get_all_h5_exported_models_df(df_all)
 
     cmap_labels = list(HEATMAP_CMAPS.keys())
 
@@ -459,7 +494,7 @@ def main():
         use_smooth_mode = st.session_state["top1_rank_mode"].startswith("Kestabilan")
         df_top48 = list_exported_models(get_cached_top48_smooth() if use_smooth_mode else get_cached_top48_bal())
 
-        st.metric("Total file .keras yang Siap digunakan", f"{len(all_exported_df)} model")
+        st.metric("Total file .h5 yang Siap digunakan", f"{len(all_exported_df)} model")
         st.metric("Total Eksperimen PKL", f"{len(df_all):,}")
         active_gap_label = (
             "epoch validasi loss terendah"
@@ -523,9 +558,10 @@ def main():
         st.markdown("\n".join(reference_lines))
         if all_exported_df.empty:
             st.warning(
-                "Belum ada file `.keras` di `saved_best_models/`.\n\n"
-                "Jalankan di terminal:\n"
-                "`python export_best_models.py --scope top48_smooth --mode priority1`"
+                "Belum ada file `.h5` di `saved_best_models_h5/`.\n\n"
+                "Pastikan file `.keras` tersedia di `saved_best_models/`, lalu jalankan "
+                "`python convert_all_keras_to_h5.py` di komputer lokal. Setelah itu, "
+                "commit folder `saved_best_models_h5/` ke repository."
             )
 
     tab_pass, tab1, tab2, tab3, tab4 = st.tabs(
@@ -633,7 +669,7 @@ def main():
             "Gap_Acc_Last", "Gap_Loss_Last",
             "IsSpike", "IsOverfit", "IsUnderfit", "IsSmooth",
             "T1_Latency (ms)", "T1_FPS", "Train_Time (s)",
-            "BATCH_SIZE", "LEARNING_RATE", "DROPOUT", "L2_REG", "Keras_Ready",
+            "BATCH_SIZE", "LEARNING_RATE", "DROPOUT", "L2_REG", "H5_Ready",
         ]
         st.dataframe(filtered_48[display_cols], use_container_width=True, height=440)
 
@@ -911,7 +947,7 @@ def main():
         )
         if ready_models is None or ready_models.empty:
             st.warning(
-                "Belum ada model `.keras` dari hasil kriteria yang siap diuji. "
+                "Belum ada model `.h5` dari hasil kriteria yang siap diuji. "
                 "Periksa pengaturan kriteria pada tab **Model Lolos Kriteria** atau export model yang lolos."
             )
         else:
@@ -981,7 +1017,7 @@ def main():
                 ready_models["Scenario_ID"].astype(str) == selected_scenario_id
             ].iloc[0]
             st.caption(
-                "Daftar berisi maksimal 10 model `.keras` terbaik yang lolos kriteria; "
+                "Daftar berisi maksimal 10 model `.h5` terbaik yang lolos kriteria; "
                 "urutan: Balanced Accuracy tertinggi, Accuracy tertinggi, "
                 "selisih akurasi terkecil, lalu F1 Macro tertinggi."
             )
@@ -1074,11 +1110,11 @@ def main():
                     f"Pilih responden bertanda `[TEST/NON-TRAIN]` atau opsi 1 (Test Set Resmi) untuk evaluasi bebas leakage."
                 )
 
-            run_eval_btn = st.button("▶️ Jalankan Pengujian Live (.keras)", type="primary", disabled=(len(chosen_subjs) == 0))
+            run_eval_btn = st.button("▶️ Jalankan Pengujian Live (.h5)", type="primary", disabled=(len(chosen_subjs) == 0))
             if run_eval_btn and len(y_eval) > 0:
                 try:
-                    keras_model = get_cached_keras_model(
-                        model_row["keras_path"],
+                    keras_model = get_cached_h5_model(
+                        model_row["h5_path"],
                         model_row["pkl_path"],
                     )
                     y_prob = keras_model.predict(X_eval, batch_size=int(model_row["BATCH_SIZE"]), verbose=0)
@@ -1134,7 +1170,7 @@ def main():
                     fig_l = plot_confusion_heatmap(
                         live_cm,
                         target_names,
-                        f"Live Inferensi (.keras) — {chosen_label}",
+                        f"Live Inferensi (.h5) — {chosen_label}",
                         cmap=cmap_choice,
                         normalize=normalize_cm,
                     )
@@ -1160,7 +1196,7 @@ def main():
                 plt.close(fig_hist)
                 st.caption(
                     "Kurva akurasi dan loss berasal dari `training_history` pada `.pkl` model yang sama. "
-                    "Inferensi `.keras` hanya menghasilkan prediksi, bukan nilai per epoch."
+                    "Inferensi `.h5` hanya menghasilkan prediksi, bukan nilai per epoch."
                 )
                 g1, g2, g3, g4 = st.columns(4)
                 g1.metric("Epoch bobot uji (val loss min)", f"{hsum_t3['epoch_val_loss_min']} / {hsum_t3['total_epochs']}")
@@ -1274,8 +1310,10 @@ def main():
 
         if ready_2c.empty and ready_3c.empty:
             st.warning(
-                "Belum ada file `.keras` yang siap untuk inferensi video.\n\n"
-                "Jalankan dulu: `python export_best_models.py --scope top48_smooth --mode priority1`"
+                "Belum ada file `.h5` yang siap untuk inferensi video di `saved_best_models_h5/`.\n\n"
+                "Pastikan file `.keras` tersedia di `saved_best_models/`, jalankan "
+                "`python convert_all_keras_to_h5.py`, lalu commit folder HDF5 ke repository. "
+                "Jika `.keras` belum tersedia, export model terlebih dahulu."
             )
             st.stop()
 
@@ -1312,7 +1350,7 @@ def main():
 
         if need_2c:
             if ready_2c.empty:
-                st.error("Model 2-Class belum ada di `saved_best_models/`.")
+                st.error("Model 2-Class belum ada di `saved_best_models_h5/`.")
             else:
                 with c_m1:
                     sel_2c_id = st.selectbox(
@@ -1331,7 +1369,7 @@ def main():
                 if "Dual" in demo_mode:
                     st.info("Model 3-Class belum di-export — mode akan menampilkan hasil 2-Class saja.")
                 else:
-                    st.error("Model 3-Class belum ada di `saved_best_models/`.")
+                    st.error("Model 3-Class belum ada di `saved_best_models_h5/`.")
             else:
                 with c_m2:
                     sel_3c_id = st.selectbox(
@@ -1453,8 +1491,8 @@ def main():
 
                     # Run 2-Class
                     if sel_2c_id:
-                        m2 = get_cached_keras_model(
-                            get_saved_keras_path(sel_2c_id),
+                        m2 = get_cached_h5_model(
+                            r2["h5_path"],
                             r2["pkl_path"],
                         )
                         probs_2 = m2.predict(X_input, verbose=0)[0]
@@ -1475,8 +1513,8 @@ def main():
 
                     # Run 3-Class
                     if sel_3c_id:
-                        m3 = get_cached_keras_model(
-                            get_saved_keras_path(sel_3c_id),
+                        m3 = get_cached_h5_model(
+                            r3["h5_path"],
                             r3["pkl_path"],
                         )
                         probs_3 = m3.predict(X_input, verbose=0)[0]
