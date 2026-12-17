@@ -161,7 +161,7 @@ def get_auto_consistency_models(df_all: pd.DataFrame, limit: int = 5) -> Optiona
     """Ambil hingga lima model .keras terbaik dari model yang lolos kriteria."""
     ba_min = float(st.session_state.get("crit_ba_min", 60.0))
     gap_max = float(st.session_state.get("crit_gap_max", 20.0))
-    req_no_underfit = bool(st.session_state.get("crit_req_no_underfit", False))
+    # req_no_underfit = bool(st.session_state.get("crit_req_no_underfit", False))
     gap_col = str(st.session_state.get("crit_gap_col", "Gap_Acc_Last"))
 
     work = df_all
@@ -181,7 +181,7 @@ def get_auto_consistency_models(df_all: pd.DataFrame, limit: int = 5) -> Optiona
         work,
         ba_min=ba_min,
         gap_max=gap_max,
-        require_no_underfit=req_no_underfit,
+        # require_no_underfit=req_no_underfit,
         gap_col=gap_col,
     )
     passed = build_criteria_passed_dataframe(flagged)
@@ -425,7 +425,6 @@ def main():
         "top1_rank_mode": "Kestabilan + Akurasi",
         "crit_ba_min": 60.0,
         "crit_gap_max": 20.0,
-        "crit_req_no_underfit": False,
         "crit_gap_col": "Gap_Acc_Last",
         "crit_gap_mode": "Epoch terakhir (Gap_Acc_Last, default Excel)",
         "cm_normalize": True,
