@@ -1178,7 +1178,7 @@ def main():
                             f"**Aktual:** `{row_info['Aktual']}` | **Prediksi:** `{row_info['Prediksi']}` "
                             f"| **Keyakinan:** `{row_info['Keyakinan (%)']}%` | {row_info['Status']}"
                         )
-                        st.video(mp4_path, alt="Video sampel gerakan squat responden")
+                        st.video(mp4_path)
                     else:
                         st.info("File .mp4 padanan tidak ditemukan di `Dataset_Respondent/` (sampel unseen).")
 
@@ -1330,10 +1330,18 @@ def main():
         if video_to_run or uploaded_video is not None:
             vcol1, vcol2 = st.columns([1.0, 1.2])
             with vcol1:
-                st.video(
-                    uploaded_video if uploaded_video is not None else video_to_run,
-                    alt="Video gerakan squat yang akan dianalisis",
-                )
+                if uploaded_video is not None:
+                    upload_name = (uploaded_video.name or "").lower()
+                    upload_format = {
+                        ".mp4": "video/mp4",
+                        ".avi": "video/x-msvideo",
+                        ".mov": "video/quicktime",
+                    }.get(os.path.splitext(upload_name)[1], "video/mp4")
+                    st.video(uploaded_video.getvalue(), format=upload_format)
+                elif video_to_run and os.path.isfile(video_to_run):
+                    st.video(video_to_run)
+                else:
+                    st.warning("File video tidak ditemukan atau tidak dapat dibaca.")
                 if ground_truth_hint:
                     st.caption(
                         f"Responden: **{chosen_resp_name}** | Label Asli: **{ground_truth_hint}** | "
