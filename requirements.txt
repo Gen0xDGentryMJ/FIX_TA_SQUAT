@@ -7,4 +7,4 @@ tf-keras==2.16.0
 protobuf==4.25.3
 h5py==3.11.0
 matplotlib==3.8.2
-sklearn==1.4.2
+scikit-learn==1.4.2
