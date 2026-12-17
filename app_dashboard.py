@@ -529,10 +529,11 @@ def main():
     # TAB 1: TOP-1 48 SCENARIOS
     # ==========================================================================
     with tab1:
-        rank_mode = st.segmented_control(
+        rank_mode = st.radio(
             "Kriteria penentuan model terbaik",
             ["Kestabilan + Akurasi", "Balanced Accuracy Tertinggi"],
             key="top1_rank_mode",
+            horizontal=True,
         )
         use_smooth_mode = rank_mode.startswith("Kestabilan")
         mode_tag = "Prioritas Kestabilan + Akurasi" if use_smooth_mode else "Balanced Accuracy Tertinggi"
