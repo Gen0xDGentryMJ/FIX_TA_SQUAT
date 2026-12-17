@@ -7,9 +7,11 @@ Jalankan dengan environment yang memiliki TensorFlow + MediaPipe + Streamlit:
 import json
 import os
 import tempfile
+import traceback
+from pathlib import Path as FilePath
 from typing import Dict, List, Optional
-import os
-os.environ["TF_USE_LEGACY_KERAS"] = "1"
+
+import tensorflow as tf
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
@@ -111,37 +113,51 @@ def _sync_cmap_from_tab2():
     st.session_state["heatmap_cmap_label"] = st.session_state["_cmap_tab2"]
 
 
-@st.cache_resource(show_spinner="Memuat bobot model (.keras)...")
+@st.cache_resource(show_spinner="Memuat model TensorFlow (.keras)...")
 def get_cached_keras_model(keras_path: str, pkl_path: Optional[str] = None):
+    """
+    Memuat full model Keras hasil model.save(...).
+    File .keras dari exporter berisi arsitektur + bobot, jadi tidak boleh
+    diperlakukan sebagai file bobot-only melalui model.load_weights().
+    """
     import tensorflow as tf
-    import keras
 
-    tf.keras.backend.clear_session()
+    if not keras_path or not os.path.isfile(keras_path):
+        raise FileNotFoundError(f"File model .keras tidak ditemukan: {keras_path}")
+
+    # PKL dipakai sebagai metadata pembanding jumlah kelas dan bentuk input.
+    if not pkl_path or not os.path.isfile(pkl_path):
+        raise FileNotFoundError(f"Manifest PKL diperlukan untuk validasi model: {pkl_path}")
+
+    payload = load_pkl(pkl_path)
+    cm = payload["data"]["test_1_results"]["confusion_matrix"]
+    expected_classes = len(cm)
+
     try:
-        return keras.models.load_model(
-            keras_path,
-            compile=False,
-            safe_mode=False,
-        )
-    except Exception:
-        try:
-            return tf.keras.models.load_model(
-                keras_path,
-                compile=False,
-                safe_mode=False,
-            )
-        except Exception:
-            if not pkl_path or not os.path.isfile(pkl_path):
-                st.error(f"Bobot untuk skenario ini tidak ditemukan: {pkl_path}")
-                st.stop()
+        # compile=False menghindari kebutuhan merekonstruksi optimizer/loss
+        # yang tidak diperlukan untuk inferensi.
+        model = tf.keras.models.load_model(keras_path, compile=False)
+    except Exception as load_error:
+        # Jangan membaca tf.keras.__version__ di sini: pada beberapa kombinasi
+        # package, akses atribut tersebut dapat memicu error tambahan dan
+        # menutupi exception asli dari load_model().
+        raise RuntimeError(
+            f"Gagal memuat full model '{keras_path}' "
+            f"(TensorFlow {tf.__version__}): "
+            f"{type(load_error).__name__}: {load_error}"
+        ) from load_error
 
-            payload = load_pkl(pkl_path)
-            manifest = payload["manifest"]
-            cm = payload["data"]["test_1_results"]["confusion_matrix"]
-            n_class = len(cm)
-            model = build_model_from_manifest(manifest, (130, 116), n_class)
-            model.load_weights(keras_path)
-            return model
+    # Validasi ringan agar model yang terpilih tidak tertukar dengan PKL.
+    output_shape = model.output_shape
+    if isinstance(output_shape, list):
+        raise RuntimeError(f"Model memiliki lebih dari satu output: {output_shape}")
+    if int(output_shape[-1]) != expected_classes:
+        raise RuntimeError(
+            f"Jumlah output model ({output_shape[-1]}) tidak cocok dengan "
+            f"jumlah kelas pada PKL ({expected_classes})."
+        )
+
+    return model
 
 
 def list_exported_models(df_top48: pd.DataFrame) -> pd.DataFrame:
@@ -158,13 +174,15 @@ def get_cached_gap_best_weights(scenario_ids: tuple) -> pd.DataFrame:
     return compute_gap_best_weights(sub)
 
 
-def get_auto_consistency_models(df_all: pd.DataFrame, limit: int = 5) -> Optional[pd.DataFrame]:
-    """Ambil hingga lima model .keras terbaik dari model yang lolos kriteria."""
-    ba_min = float(st.session_state.get("crit_ba_min", 60.0))
-    gap_max = float(st.session_state.get("crit_gap_max", 20.0))
-    # req_no_underfit = bool(st.session_state.get("crit_req_no_underfit", False))
-    gap_col = str(st.session_state.get("crit_gap_col", "Gap_Acc_Last"))
-
+@st.cache_data(show_spinner="Memindai model yang lolos kriteria...")
+def get_auto_consistency_models(
+    df_all: pd.DataFrame,
+    ba_min: float,
+    gap_max: float,
+    gap_col: str,
+    limit: int = 10,
+) -> Optional[pd.DataFrame]:
+    """Ambil hingga sepuluh model .keras terbaik dari model yang lolos kriteria."""
     work = df_all
     if gap_col == "Gap_Acc_BestW":
         cand = df_all[
@@ -890,49 +908,85 @@ def main():
     with tab3:
         st.subheader("Pembuktian Konsistensi Model Terbaik pada Responden Testing")
 
-        ready_models = get_auto_consistency_models(df_all)
-        if ready_models is None:
+        ready_models = get_auto_consistency_models(
+            df_all,
+            float(st.session_state.get("crit_ba_min", 60.0)),
+            float(st.session_state.get("crit_gap_max", 20.0)),
+            str(st.session_state.get("crit_gap_col", "Gap_Acc_Last")),
+        )
+        if ready_models is None or ready_models.empty:
             st.warning(
                 "Belum ada model `.keras` dari hasil kriteria yang siap diuji. "
                 "Periksa pengaturan kriteria pada tab **Model Lolos Kriteria** atau export model yang lolos."
             )
         else:
             model_labels = {}
-            for rank, (_, candidate) in enumerate(ready_models.iterrows(), start=1):
-                criteria_tags = []
-                if str(candidate.get("IsSmooth", "")) == "Ya":
-                    criteria_tags.append("Stabil")
-                if str(candidate.get("IsUnderfit", "")) == "Tidak":
-                    criteria_tags.append("Non-underfit")
-                if str(candidate.get("IsSpike", "")) == "Tidak":
-                    criteria_tags.append("Tanpa lonjakan")
-                gap_used = float(candidate.get("Gap_Dipakai", float("nan")))
-                gap_max = float(st.session_state.get("crit_gap_max", 20.0))
-                if pd.notna(gap_used) and gap_used <= gap_max:
-                    criteria_tags.append(f"Gap <= {gap_max:.0f}")
-                if not criteria_tags:
-                    criteria_tags.append("Memenuhi kriteria")
+            split_display = {
+                "811_manual": "811 Manual",
+                "622_manual": "622 Manual",
+                "811_gs": "811 GroupShuffle",
+                "622_gs": "622 GroupShuffle",
+            }
 
-                model_labels[str(candidate["Scenario_ID"])] = (
-                    f"Peringkat {rank} | {candidate['Scenario_ID']} | "
-                    f"Bal. {candidate['T1_Bal_Acc (%)']:.2f}% | "
-                    f"Acc {candidate['T1_Acc (%)']:.2f}% | "
-                    f"{' · '.join(criteria_tags[:3])}"
+            for rank, (_, candidate) in enumerate(ready_models.iterrows(), start=1):
+                architecture = str(candidate.get("Arsitektur", "-"))
+                split_raw = str(candidate.get("Split", "-"))
+                split_name = split_display.get(split_raw, split_raw)
+                try:
+                    n_classes = int(candidate.get("Kelas"))
+                except (TypeError, ValueError):
+                    n_classes = 0
+                pooling = str(candidate.get("Pooling", "-"))
+                try:
+                    exp_num = int(candidate.get("Exp_Num"))
+                except (TypeError, ValueError):
+                    exp_num = candidate.get("Exp_Num", "-")
+
+                smooth_value = str(candidate.get("IsSmooth", "-")).strip()
+                spike_value = str(candidate.get("IsSpike", "-")).strip()
+                if smooth_value.lower() in {"", "nan", "none"}:
+                    smooth_value = "-"
+                if spike_value == "Tidak":
+                    spike_label = "Tidak spiking"
+                elif spike_value == "Ya":
+                    spike_label = "Spiking"
+                else:
+                    spike_label = "Status spike: -"
+
+                # Label menampilkan Gap_Acc_Last secara eksplisit, bukan Gap_Dipakai,
+                # sehingga nilainya selalu merujuk pada gap di epoch terakhir.
+                gap_last = pd.to_numeric(
+                    pd.Series([candidate.get("Gap_Acc_Last")]), errors="coerce"
+                ).iloc[0]
+                bal_acc = pd.to_numeric(
+                    pd.Series([candidate.get("T1_Bal_Acc (%)")]), errors="coerce"
+                ).iloc[0]
+                gap_label = f"{gap_last:.2f}%" if pd.notna(gap_last) else "-"
+                bal_acc_label = f"{bal_acc:.2f}%" if pd.notna(bal_acc) else "-"
+                class_label = f"{n_classes}C" if n_classes else "-"
+
+                label = (
+                    f"Peringkat {rank} | {architecture} | {split_name} | "
+                    f"{class_label} | {pooling} | EXP-{exp_num} | "
+                    f"Smooth: {smooth_value} | {spike_label} | "
+                    f"Gap: {gap_label} | Bal Acc: {bal_acc_label}"
                 )
+                model_labels[label] = str(candidate["Scenario_ID"])
 
             candidate_ids = list(model_labels)
             sel_sid_live = st.selectbox(
                 "Pilih model untuk Uji Konsistensi:",
                 candidate_ids,
                 index=0,
-                format_func=lambda sid: model_labels[sid],
+                format_func=lambda label: label,
                 key="consistency_model_id",
             )
+            selected_scenario_id = model_labels[sel_sid_live]
             model_row = ready_models[
-                ready_models["Scenario_ID"].astype(str) == str(sel_sid_live)
+                ready_models["Scenario_ID"].astype(str) == selected_scenario_id
             ].iloc[0]
             st.caption(
-                "Daftar berisi maksimal 5 model `.keras` terbaik yang lolos kriteria; "
+                "Daftar berisi maksimal 10 model `.keras` terbaik yang lolos kriteria; "
                 "urutan: Balanced Accuracy tertinggi, Accuracy tertinggi, "
                 "selisih akurasi terkecil, lalu F1 Macro tertinggi."
             )
@@ -955,7 +1009,7 @@ def main():
                 "Sumber data pengujian otomatis:",
                 [matching_source],
                 index=0,
-                key=f"consistency_source_{sel_sid_live}",
+                key=f"consistency_source_{selected_scenario_id}",
                 help="Sumber ini otomatis diselaraskan dengan split model yang dipilih.",
             )
 
@@ -1003,7 +1057,7 @@ def main():
                     options=unique_eval_subjects,
                     default=unique_eval_subjects[:split_max_resp] if unique_eval_subjects else [],
                     max_selections=max_sel,
-                    key=f"consistency_subjects_{sel_sid_live}_{m_split}",
+                    key=f"consistency_subjects_{selected_scenario_id}_{m_split}",
                     format_func=lambda name: (
                         f"{name} ({int(np.sum(eval_subjects == name))} video) "
                         f"{'[TRAIN]' if name in train_subjects else '[TEST/NON-TRAIN]'}"
@@ -1021,7 +1075,7 @@ def main():
             if not is_official_match and overlap_chosen:
                 st.warning(     
                     f"⚠️ **Catatan Data Leakage:** Responden `{sorted(overlap_chosen)}` "
-                    f"termasuk dalam data **Training** milik `{sel_sid_live}`. "
+                    f"termasuk dalam data **Training** milik `{selected_scenario_id}`. "
                     f"Pilih responden bertanda `[TEST/NON-TRAIN]` atau opsi 1 (Test Set Resmi) untuk evaluasi bebas leakage."
                 )
 
@@ -1034,7 +1088,9 @@ def main():
                     )
                     y_prob = keras_model.predict(X_eval, batch_size=int(model_row["BATCH_SIZE"]), verbose=0)
                 except Exception as exc:
-                    st.error(f"Gagal menjalankan model TensorFlow: {exc}")
+                    st.error(f"Gagal menjalankan model TensorFlow: {type(exc).__name__}: {exc}")
+                    with st.expander("Detail traceback untuk diagnosis", expanded=True):
+                        st.code(traceback.format_exc(), language="text")
                     st.stop()
 
                 y_pred = np.argmax(y_prob, axis=1)
@@ -1093,7 +1149,7 @@ def main():
                     fig_r = plot_confusion_heatmap(
                         pkl_cm,
                         target_names,
-                        f"Acuan PKL (.pkl) — {sel_sid_live}",
+                        f"Acuan PKL (.pkl) — {selected_scenario_id}",
                         cmap="Greens" if cmap_choice == "Blues" else cmap_choice,
                         normalize=normalize_cm,
                     )
@@ -1104,7 +1160,7 @@ def main():
                 st.markdown("#### 📈 Grafik Akurasi & Loss Model")
                 hist_t3 = pkl_payload["data"]["training_history"]
                 hsum_t3 = history_summary(hist_t3, n_class=m_nclass)
-                fig_hist = plot_acc_loss_history(hist_t3, sel_sid_live, n_class=m_nclass)
+                fig_hist = plot_acc_loss_history(hist_t3, selected_scenario_id, n_class=m_nclass)
                 st.pyplot(fig_hist)
                 plt.close(fig_hist)
                 st.caption(
@@ -1171,17 +1227,32 @@ def main():
             if "last_tab3_samples" in st.session_state and not st.session_state["last_tab3_samples"].empty:
                 with st.expander("🎬 Putar Video Asli dari Sampel Testing di Atas (jika tersedia di Dataset_Respondent)"):
                     df_prev = st.session_state["last_tab3_samples"]
-                    chosen_file = st.selectbox("Pilih sampel:", df_prev["File"].tolist())
-                    mp4_path = find_matching_mp4(chosen_file)
-                    if mp4_path:
-                        row_info = df_prev[df_prev["File"] == chosen_file].iloc[0]
-                        st.write(
-                            f"**Aktual:** `{row_info['Aktual']}` | **Prediksi:** `{row_info['Prediksi']}` "
-                            f"| **Keyakinan:** `{row_info['Keyakinan (%)']}%` | {row_info['Status']}"
-                        )
-                        st.video(mp4_path)
+                    if df_prev is None or df_prev.empty:
+                        st.info("Belum ada data prediksi responden testing.")
                     else:
-                        st.info("File .mp4 padanan tidak ditemukan di `Dataset_Respondent/` (sampel unseen).")
+                        required_columns = {"File", "Aktual", "Prediksi", "Keyakinan (%)", "Status"}
+                        missing_columns = required_columns - set(df_prev.columns)
+                        if missing_columns:
+                            st.error(f"Kolom tidak ditemukan: {', '.join(sorted(missing_columns))}")
+                        else:
+                            if df_prev["File"].duplicated().any():
+                                st.warning("Ada nama File duplikat; baris pertama untuk nama yang sama akan ditampilkan.")
+                                df_prev = df_prev.drop_duplicates("File", keep="first")
+                            chosen_file = st.selectbox(
+                                "Pilih sampel:",
+                                df_prev["File"].tolist(),
+                                key="tab3_sample",
+                            )
+                            mp4_path = find_matching_mp4(chosen_file)
+                            if mp4_path and FilePath(mp4_path).is_file():
+                                row_info = df_prev[df_prev["File"] == chosen_file].iloc[0]
+                                st.write(
+                                    f"**Aktual:** `{row_info['Aktual']}` | **Prediksi:** `{row_info['Prediksi']}` "
+                                    f"| **Keyakinan:** `{row_info['Keyakinan (%)']}%` | {row_info['Status']}"
+                                )
+                                st.video(str(mp4_path), format="video/mp4")
+                            else:
+                                st.info("File .mp4 padanan tidak ditemukan di `Dataset_Respondent/` (sampel unseen).")
 
     # ==========================================================================
     # TAB 4: DEMO VIDEO RESPONDEN BARU

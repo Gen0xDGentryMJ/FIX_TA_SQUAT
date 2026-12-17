@@ -765,10 +765,19 @@ def list_respondent_videos() -> pd.DataFrame:
 
 
 def find_matching_mp4(npy_rel_path: str) -> Optional[str]:
-    """Resolve e.g. 'Valid/Valid_0deg_Ko_Riki_1.npy' to Dataset_Respondent/.../*.mp4."""
-    mp4_rel = os.path.splitext(npy_rel_path)[0] + ".mp4"
-    candidate = os.path.join(DATASET_DIRS["all_respondent_mp4"], mp4_rel)
-    return candidate if os.path.isfile(candidate) else None
+    """Resolve a sample name or relative .npy path to an exact-stem .mp4."""
+    if not npy_rel_path:
+        return None
+    target = os.path.splitext(os.path.basename(str(npy_rel_path)))[0].lower()
+    if not target:
+        return None
+    root = DATASET_DIRS["all_respondent_mp4"]
+    for dirpath, _, filenames in os.walk(root):
+        for filename in filenames:
+            name, ext = os.path.splitext(filename)
+            if ext.lower() == ".mp4" and name.lower() == target:
+                return os.path.join(dirpath, filename)
+    return None
 
 
 # ==============================================================================
