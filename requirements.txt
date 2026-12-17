@@ -8,3 +8,4 @@ protobuf==4.25.3
 h5py==3.11.0
 matplotlib==3.8.2
 scikit-learn==1.4.2
+seaborn==0.12.3
