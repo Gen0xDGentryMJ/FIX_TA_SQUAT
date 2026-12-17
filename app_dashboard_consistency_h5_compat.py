@@ -114,38 +114,45 @@ def _sync_cmap_from_tab2():
 H5_MODELS_DIR = os.path.join(BASE_DIR, "saved_best_models_h5")
 
 
+def _h5_file_index() -> Dict[str, str]:
+    """Index nama file H5 berdasarkan stem; pencocokan tidak sensitif huruf besar/kecil."""
+    if not os.path.isdir(H5_MODELS_DIR):
+        return {}
+    return {
+        os.path.splitext(filename)[0].casefold(): filename
+        for filename in os.listdir(H5_MODELS_DIR)
+        if filename.lower().endswith(".h5")
+        and os.path.isfile(os.path.join(H5_MODELS_DIR, filename))
+    }
+
+
 def get_saved_h5_path(scenario_id: str) -> str:
-    """Return path model HDF5 di saved_best_models_h5/<Scenario_ID>.h5."""
-    return os.path.join(H5_MODELS_DIR, f"{scenario_id}.h5")
+    """Return path model HDF5; pakai nama file aktual jika ditemukan."""
+    index = _h5_file_index()
+    actual_name = index.get(str(scenario_id).casefold(), f"{scenario_id}.h5")
+    return os.path.join(H5_MODELS_DIR, actual_name)
 
 
 def get_all_h5_exported_models_df(all_runs_df: Optional[pd.DataFrame] = None) -> pd.DataFrame:
-    """Buat daftar model dari file .h5 yang benar-benar tersedia di folder H5."""
+    """Buat daftar model berdasarkan file .h5 yang tersedia dan cocok dengan Scenario_ID."""
     if all_runs_df is None:
         all_runs_df = load_all_runs_df()
 
-    if not os.path.isdir(H5_MODELS_DIR):
+    h5_index = _h5_file_index()
+    if not h5_index:
         return pd.DataFrame()
 
-    h5_ids = {
-        os.path.splitext(filename)[0]
-        for filename in os.listdir(H5_MODELS_DIR)
-        if filename.lower().endswith(".h5")
-    }
-    if not h5_ids:
-        return pd.DataFrame()
-
-    matched = all_runs_df[all_runs_df["Scenario_ID"].astype(str).isin(h5_ids)]
+    run_ids = all_runs_df["Scenario_ID"].astype(str).str.casefold()
+    matched = all_runs_df[run_ids.isin(h5_index.keys())]
     if matched.empty:
         return pd.DataFrame()
 
     records = [_row_to_summary_record(row, priority=1) for _, row in matched.iterrows()]
     exported = pd.DataFrame(records)
-    exported["h5_path"] = exported["Scenario_ID"].astype(str).map(get_saved_h5_path)
+    exported["h5_path"] = exported["Scenario_ID"].map(
+        lambda sid: os.path.join(H5_MODELS_DIR, h5_index[str(sid).casefold()])
+    )
     exported["H5_Ready"] = exported["h5_path"].apply(os.path.isfile)
-    # Kolom Keras_Ready dari metadata .keras tidak dipakai lagi; status yang
-    # relevan untuk deployment adalah H5_Ready.
-    exported = exported.drop(columns=["Keras_Ready"], errors="ignore")
     return exported[exported["H5_Ready"]].sort_values(
         ["IsSmooth", "T1_Acc (%)", "T1_Bal_Acc (%)"],
         ascending=[False, False, False],
@@ -204,15 +211,19 @@ def get_cached_gap_best_weights(scenario_ids: tuple) -> pd.DataFrame:
     return compute_gap_best_weights(sub)
 
 
-@st.cache_data(show_spinner="Memindai model yang lolos kriteria...")
 def get_auto_consistency_models(
     df_all: pd.DataFrame,
     ba_min: float,
     gap_max: float,
     gap_col: str,
     limit: int = 10,
-) -> Optional[pd.DataFrame]:
-    """Ambil hingga sepuluh model .h5 terbaik dari model yang lolos kriteria."""
+    require_no_underfit: bool = False,
+) -> pd.DataFrame:
+    """Pilih maksimal 10 run yang lolos kriteria DAN file H5-nya tersedia.
+
+    Fungsi ini sengaja tidak di-cache karena daftar file dalam folder deployment
+    dapat berubah setelah commit/redeploy tanpa mengubah argumen eksperimen.
+    """
     work = df_all
     if gap_col == "Gap_Acc_BestW":
         cand = df_all[
@@ -230,23 +241,47 @@ def get_auto_consistency_models(
         work,
         ba_min=ba_min,
         gap_max=gap_max,
-        # require_no_underfit=req_no_underfit,
+        require_no_underfit=require_no_underfit,
         gap_col=gap_col,
     )
     passed = build_criteria_passed_dataframe(flagged)
-    if passed.empty:
-        return None
 
-    passed = list_exported_models(passed)
-    passed = passed[passed["H5_Ready"]].copy()
-    if passed.empty:
-        return None
+    h5_index = _h5_file_index()
+    all_run_ids = set(df_all["Scenario_ID"].astype(str).str.casefold())
+    matching_run_ids = all_run_ids.intersection(h5_index.keys())
+    criteria_pass_count = int(flagged["Lolos_Semua"].sum())
 
-    passed = passed.sort_values(
-        ["T1_Bal_Acc (%)", "T1_Acc (%)", "Gap_Dipakai", "T1_F1_Macro", "Exp_Num"],
-        ascending=[False, False, True, False, True],
-    ).reset_index(drop=True)
-    return passed.head(limit).copy()
+    if passed.empty:
+        h5_ready_passed = pd.DataFrame()
+    else:
+        passed = list_exported_models(passed)
+        h5_ready_passed = passed[passed["H5_Ready"]].copy()
+
+    h5_ready_pass_count = int(len(h5_ready_passed)) if not h5_ready_passed.empty else 0
+    if not h5_ready_passed.empty:
+        h5_ready_passed = h5_ready_passed.sort_values(
+            ["T1_Bal_Acc (%)", "T1_Acc (%)", "Gap_Dipakai", "T1_F1_Macro", "Exp_Num"],
+            ascending=[False, False, True, False, True],
+        ).reset_index(drop=True).head(limit).copy()
+
+    # Simpan alasan mengapa dropdown kosong agar UI dapat membedakan:
+    # folder/file belum ada, nama file tidak cocok, atau memang tak ada run lolos.
+    diag = {
+        "h5_dir": H5_MODELS_DIR,
+        "h5_dir_exists": os.path.isdir(H5_MODELS_DIR),
+        "h5_file_count": len(h5_index),
+        "h5_file_examples": sorted(h5_index.values())[:8],
+        "run_id_match_count": len(matching_run_ids),
+        "criteria_pass_count": criteria_pass_count,
+        "criteria_pass_with_h5_count": h5_ready_pass_count,
+        "criteria_missing_h5_count": max(criteria_pass_count - h5_ready_pass_count, 0),
+        "require_no_underfit": require_no_underfit,
+        "ba_min": ba_min,
+        "gap_max": gap_max,
+        "gap_col": gap_col,
+    }
+    h5_ready_passed.attrs["diagnostics"] = diag
+    return h5_ready_passed
 
 
 def _plot_funnel_chart(funnel_df: pd.DataFrame):
@@ -944,12 +979,54 @@ def main():
             float(st.session_state.get("crit_ba_min", 60.0)),
             float(st.session_state.get("crit_gap_max", 20.0)),
             str(st.session_state.get("crit_gap_col", "Gap_Acc_Last")),
+            require_no_underfit=bool(st.session_state.get("crit_req_no_underfit", False)),
         )
-        if ready_models is None or ready_models.empty:
+        if ready_models.empty:
+            diag = ready_models.attrs.get("diagnostics", {})
             st.warning(
-                "Belum ada model `.h5` dari hasil kriteria yang siap diuji. "
-                "Periksa pengaturan kriteria pada tab **Model Lolos Kriteria** atau export model yang lolos."
+                "Belum ada model `.h5` yang sekaligus memenuhi kriteria aktif dan tersedia di folder deployment. "
+                "Rincian pemeriksaan ada di bawah."
             )
+            with st.expander("Diagnosis ketersediaan model H5", expanded=True):
+                d1, d2, d3, d4 = st.columns(4)
+                d1.metric("Folder H5", "Ada" if diag.get("h5_dir_exists") else "Tidak ada")
+                d2.metric("File .h5 ditemukan", int(diag.get("h5_file_count", 0)))
+                d3.metric("Run lolos kriteria", int(diag.get("criteria_pass_count", 0)))
+                d4.metric("Run lolos + H5 cocok", int(diag.get("criteria_pass_with_h5_count", 0)))
+                st.caption(f"Folder yang diperiksa: `{diag.get('h5_dir', H5_MODELS_DIR)}`")
+                st.caption(
+                    f"Kriteria aktif: Bal Acc > {diag.get('ba_min', 60)}% · "
+                    f"{diag.get('gap_col', 'Gap_Acc_Last')} < {diag.get('gap_max', 20)} poin · "
+                    f"Wajib tidak underfit: {'Ya' if diag.get('require_no_underfit') else 'Tidak'}"
+                )
+                st.caption(f"Nama file H5 yang cocok dengan Scenario_ID pada tabel eksperimen: {diag.get('run_id_match_count', 0)}")
+                if not diag.get("h5_dir_exists") or int(diag.get("h5_file_count", 0)) == 0:
+                    st.error(
+                        "Folder H5 tidak ditemukan atau belum berisi file. Pastikan folder "
+                        "`saved_best_models_h5/` beserta file `.h5` sudah di-commit dan di-push ke GitHub "
+                        "pada root repository yang sama dengan `app_dashboard.py`."
+                    )
+                elif int(diag.get("run_id_match_count", 0)) == 0:
+                    st.error(
+                        "File `.h5` ada, tetapi nama file tidak cocok dengan Scenario_ID di dataset eksperimen. "
+                        "Nama file harus sama persis dengan nama `.keras` asal, hanya ekstensinya menjadi `.h5`."
+                    )
+                    if diag.get("h5_file_examples"):
+                        st.write("Contoh nama file yang ditemukan:")
+                        st.code("\n".join(diag["h5_file_examples"]))
+                elif int(diag.get("criteria_pass_count", 0)) == 0:
+                    st.error(
+                        "File H5 ditemukan, tetapi tidak ada run yang lolos kriteria aktif. "
+                        "Periksa nilai Bal Acc, gap, spike, dan opsi underfit pada tab **Model Lolos Kriteria**."
+                    )
+                elif int(diag.get("criteria_pass_with_h5_count", 0)) == 0:
+                    st.error(
+                        f"Ada {diag.get('criteria_pass_count')} run yang lolos kriteria, tetapi tidak satu pun "
+                        "memiliki file H5 dengan nama Scenario_ID yang sesuai. Jalankan batch converter untuk "
+                        "model-model tersebut atau pastikan hasil konversi sudah di-push ke GitHub."
+                    )
+                else:
+                    st.info("Tidak ada alasan kegagalan yang terdeteksi. Muat ulang aplikasi untuk memperbarui daftar.")
         else:
             model_labels = {}
             split_display = {
@@ -1017,7 +1094,7 @@ def main():
                 ready_models["Scenario_ID"].astype(str) == selected_scenario_id
             ].iloc[0]
             st.caption(
-                "Daftar berisi maksimal 10 model `.h5` terbaik yang lolos kriteria; "
+                "Daftar berisi maksimal 10 model `.h5` terbaik yang lolos kriteria aktif; "
                 "urutan: Balanced Accuracy tertinggi, Accuracy tertinggi, "
                 "selisih akurasi terkecil, lalu F1 Macro tertinggi."
             )
