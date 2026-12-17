@@ -51,7 +51,7 @@ from squat_utils import (
 )
 
 st.set_page_config(
-    page_title="Dashboard Klasifikasi Squat — Sidang & Bab 5.3.2",
+    page_title="Dashboard Klasifikasi Squat",
     page_icon="🏋️",
     layout="wide",
 )
@@ -1373,16 +1373,71 @@ def main():
             ""
         )
 
-        sort_cols_4 = ["IsSmooth", "T1_Acc (%)", "T1_Bal_Acc (%)"] if use_smooth_mode else ["T1_Bal_Acc (%)", "T1_Acc (%)"]
+        def _sort_demo_candidates_by_stability_and_bal_acc(candidates: pd.DataFrame) -> pd.DataFrame:
+            """Urutkan dropdown demo: stabil terlebih dahulu, lalu Balanced Accuracy."""
+            if candidates.empty:
+                return candidates.copy()
+
+            ranked = candidates.copy()
+
+            # Jangan mengurutkan string "Ya"/"Tidak" secara alfabetis:
+            # secara leksikografis "Tidak" justru dapat berada di atas "Ya".
+            # Gunakan prioritas numerik agar model IsSmooth == Ya selalu diutamakan.
+            smooth_values = (
+                ranked["IsSmooth"].fillna("").astype(str).str.strip().str.casefold()
+                if "IsSmooth" in ranked.columns
+                else pd.Series("", index=ranked.index)
+            )
+            ranked["_stability_priority"] = smooth_values.map({"ya": 1, "tidak": 0}).fillna(-1)
+            ranked["_demo_bal_acc"] = pd.to_numeric(
+                ranked.get("T1_Bal_Acc (%)", pd.Series(index=ranked.index, dtype=float)),
+                errors="coerce",
+            )
+
+            sort_columns = ["_stability_priority", "_demo_bal_acc"]
+            ascending = [False, False]
+
+            # Tie-breaker: gap lebih kecil lebih baik; kemudian F1 Macro lebih tinggi.
+            if "Gap_Acc_Last" in ranked.columns:
+                ranked["_demo_gap"] = pd.to_numeric(ranked["Gap_Acc_Last"], errors="coerce")
+                sort_columns.append("_demo_gap")
+                ascending.append(True)
+            if "T1_F1_Macro" in ranked.columns:
+                ranked["_demo_f1"] = pd.to_numeric(ranked["T1_F1_Macro"], errors="coerce")
+                sort_columns.append("_demo_f1")
+                ascending.append(False)
+
+            ranked = ranked.sort_values(
+                sort_columns,
+                ascending=ascending,
+                na_position="last",
+                kind="mergesort",
+            )
+            helper_columns = [
+                "_stability_priority", "_demo_bal_acc", "_demo_gap", "_demo_f1"
+            ]
+            return ranked.drop(columns=[c for c in helper_columns if c in ranked.columns]).reset_index(drop=True)
+
+        # Tab Demo Video selalu memakai prioritas stabilitas + Balanced Accuracy,
+        # tidak mengikuti mode ranking pada tab Top-1 agar urutannya konsisten.
         ready_2c = (
-            all_exported_df[all_exported_df["Kelas"] == 2].sort_values(sort_cols_4, ascending=False)
+            _sort_demo_candidates_by_stability_and_bal_acc(
+                all_exported_df[all_exported_df["Kelas"] == 2]
+            )
             if not all_exported_df.empty
             else pd.DataFrame()
         )
         ready_3c = (
-            all_exported_df[all_exported_df["Kelas"] == 3].sort_values(sort_cols_4, ascending=False)
+            _sort_demo_candidates_by_stability_and_bal_acc(
+                all_exported_df[all_exported_df["Kelas"] == 3]
+            )
             if not all_exported_df.empty
             else pd.DataFrame()
+        )
+
+        st.caption(
+            "Urutan dropdown: model IsSmooth = Ya diprioritaskan, kemudian Balanced Accuracy tertinggi. "
+            "Jika nilainya sama, gap terakhir yang lebih kecil dan F1 Macro yang lebih tinggi menjadi pembeda."
         )
 
         if ready_2c.empty and ready_3c.empty:
